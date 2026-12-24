@@ -1,7 +1,9 @@
 """Lightweight checks for install.sh, AGENT_INSTALL.md and the README Quickstart."""
 
 import os
+import shutil
 import subprocess
+import tempfile
 import unittest
 
 from base import ROOT
@@ -43,14 +45,54 @@ class InstallScriptTest(unittest.TestCase):
         # defensive shell header
         self.assertIn("set -eu", src)
 
+    def _make_repo_copy(self, tmp):
+        """Copy the repo into a temp dir as a clean checkout (no .venv, no .git)."""
+        dest = os.path.join(tmp, "repo")
+        shutil.copytree(
+            ROOT,
+            dest,
+            ignore=shutil.ignore_patterns(".git", ".venv", "venv", "__pycache__", "*.pyc", "*.egg-info"),
+        )
+        # install.sh treats a directory as a checkout when it has pyproject.toml,
+        # te_model_recommender/__init__.py and a .git entry (dir or worktree file);
+        # give the copy an empty .git marker without copying git history.
+        os.makedirs(os.path.join(dest, ".git"), exist_ok=True)
+        return dest
+
     def test_skip_venv_mode_runs_without_creating_a_venv(self):
-        env = dict(os.environ, TE_MODEL_RECOMMENDER_SKIP_VENV="1", TE_MODEL_RECOMMENDER_NO_CLONE="1")
-        proc = subprocess.run(["sh", self.script], cwd=ROOT, capture_output=True, text=True, env=env)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("python3 -m te_model_recommender", proc.stdout)
-        self.assertIn("catalog list", proc.stdout)
-        # this mode must not have created a .venv in the repo
-        self.assertFalse(os.path.isdir(os.path.join(ROOT, ".venv")))
+        # Run in a temporary copy so the assertion never depends on (or touches)
+        # a .venv that may already exist in the developer's checkout.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo_copy(tmp)
+            venv_path = os.path.join(repo, ".venv")
+            self.assertFalse(os.path.exists(venv_path))
+            env = dict(os.environ, TE_MODEL_RECOMMENDER_SKIP_VENV="1", TE_MODEL_RECOMMENDER_NO_CLONE="1")
+            proc = subprocess.run(["sh", os.path.join(repo, "install.sh")], cwd=repo,
+                                  capture_output=True, text=True, env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("python3 -m te_model_recommender", proc.stdout)
+            self.assertIn("catalog list", proc.stdout)
+            # SKIP_VENV must not have created a .venv in the repo
+            self.assertFalse(os.path.exists(venv_path))
+
+    def test_skip_venv_mode_leaves_existing_state_untouched(self):
+        # Even if a .venv already exists (e.g. from a normal `sh install.sh`),
+        # SKIP_VENV runs successfully and does not modify/remove it.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._make_repo_copy(tmp)
+            venv_path = os.path.join(repo, ".venv")
+            os.makedirs(venv_path)
+            marker = os.path.join(venv_path, "marker.txt")
+            with open(marker, "w") as fh:
+                fh.write("keep me")
+            env = dict(os.environ, TE_MODEL_RECOMMENDER_SKIP_VENV="1", TE_MODEL_RECOMMENDER_NO_CLONE="1")
+            proc = subprocess.run(["sh", os.path.join(repo, "install.sh")], cwd=repo,
+                                  capture_output=True, text=True, env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("Verified: python3 -m te_model_recommender", proc.stdout)
+            self.assertTrue(os.path.isdir(venv_path))
+            with open(marker) as fh:
+                self.assertEqual(fh.read(), "keep me")
 
 
 class DocsTest(unittest.TestCase):

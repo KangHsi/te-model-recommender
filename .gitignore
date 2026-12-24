@@ -4,3 +4,7 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+
+# virtualenv created by install.sh / local development
+.venv/
+venv/
