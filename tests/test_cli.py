@@ -1,4 +1,4 @@
-"""CLI smoke tests: recommend --json, catalog list --json, catalog refresh."""
+"""CLI tests: recommend (mock LLM endpoint), catalog list, catalog refresh."""
 
 import json
 import os
@@ -8,44 +8,186 @@ import tempfile
 import unittest
 
 from base import ROOT, CatalogTestCase
+from mock_llm import MockOpenAIServer, chat_reply, two_stage_handler
 
 CLI = [sys.executable, "-m", "te_model_recommender"]
+LLM_ENV_NAMES = (
+    "RECOMMENDER_LLM_MODEL", "OPENAI_MODEL", "RECOMMENDER_LLM_BASE_URL", "OPENAI_BASE_URL",
+    "RECOMMENDER_LLM_API_KEY", "OPENAI_API_KEY", "RECOMMENDER_LLM_TIMEOUT",
+)
 
 
-def run_cli(*args, cwd=ROOT):
-    proc = subprocess.run(CLI + list(args), capture_output=True, text=True, cwd=cwd)
-    return proc
+def run_cli(*args, cwd=ROOT, env=None):
+    full_env = dict(os.environ)
+    for name in LLM_ENV_NAMES:
+        full_env.pop(name, None)
+    if env:
+        full_env.update(env)
+    return subprocess.run(CLI + list(args), capture_output=True, text=True, cwd=cwd, env=full_env)
 
 
-class CliSmokeTest(CatalogTestCase):
-    def test_recommend_human(self):
-        proc = run_cli("recommend", "写一段Python代码，帮我debug")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("`", proc.stdout)
-        self.assertIn("—", proc.stdout)
-        self.assertIn("/10", proc.stdout)
+def run_cli_json(*args, env=None):
+    proc = run_cli(*args, "--json", env=env)
+    return proc, (json.loads(proc.stdout) if proc.returncode == 0 and proc.stdout.strip() else None)
 
-    def test_recommend_json(self):
-        proc = run_cli("recommend", "生成一个9:16竖屏口播视频，30秒，带配音", "--top-k", "3", "--json")
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        data = json.loads(proc.stdout)
-        for key in ("prompt", "intent", "catalog_size", "recommendations"):
-            self.assertIn(key, data)
-        self.assertEqual(data["catalog_size"], 40)
-        self.assertEqual(data["intent"]["output_modality"], "video")
-        self.assertEqual(len(data["recommendations"]), 3)
-        for rec in data["recommendations"]:
-            self.assertEqual(set(rec.keys()), {"rank", "slug", "display_name", "vendor", "output_modalities", "score", "reason"})
-        # the JSON must be stable across calls
-        proc2 = run_cli("recommend", "生成一个9:16竖屏口播视频，30秒，带配音", "--top-k", "3", "--json")
-        self.assertEqual(json.loads(proc.stdout), json.loads(proc2.stdout))
 
-    def test_recommend_top_k(self):
-        proc = run_cli("recommend", "写一段Python代码", "--top-k", "1", "--json")
-        self.assertEqual(len(json.loads(proc.stdout)["recommendations"]), 1)
-        proc = run_cli("recommend", "写一段Python代码", "--top-k", "10", "--json")
-        self.assertEqual(len(json.loads(proc.stdout)["recommendations"]), 10)
+VIDEO_INTENT = {
+    "output_modality": "video", "task": "text2video",
+    "constraints": {"duration_seconds": 30, "aspect_ratio": "9:16", "needs_audio": True},
+    "preferences": {"cost": "balanced"}, "summary": "30s 9:16 talking-head video with audio",
+}
+VIDEO_RANKING = {"recommendations": [
+    {"slug": "bytedance/seedance-2-5", "score": 9.2, "reason": "支持 30 秒、9:16 与原生音频生成；价档标准。"},
+    {"slug": "bytedance/seedance-2-6", "score": 8.6, "reason": "支持 30 秒、9:16 与原生音频。"},
+    {"slug": "pixverse/pixverse-v7", "score": 8.1, "reason": "支持 3–60 秒、9:16 与音频选项。"},
+]}
+CODE_INTENT = {"output_modality": "text", "task": "coding",
+               "constraints": {"long_context": True, "long_context_tokens": 1000000},
+               "preferences": {"quality": "max"}, "summary": "debug Python code with an agent"}
+CODE_RANKING = {"recommendations": [
+    {"slug": "deepseek/deepseek-v4.1-flash", "score": 9.0, "reason": "上下文 1.05M；支持 tool calling；适配 5 种 coding agent；价格低。"},
+    {"slug": "zhipu/glm-5.3-flash", "score": 8.6, "reason": "上下文 1.05M；支持 tool calling 与 reasoning；适配 5 种 coding agent。"},
+]}
 
+
+class RecommendCliTest(CatalogTestCase):
+    def test_recommend_json_with_mock_llm(self):
+        with MockOpenAIServer(two_stage_handler(VIDEO_INTENT, VIDEO_RANKING)) as server:
+            proc = run_cli("recommend", "生成一个9:16竖屏口播视频，30秒，带配音", "--top-k", "3", "--json",
+                           "--llm-model", "mock-llm", "--llm-base-url", server.base_url,
+                           "--llm-api-key", "sk-test")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = json.loads(proc.stdout)
+            for key in ("prompt", "intent", "catalog_size", "recommendations", "llm"):
+                self.assertIn(key, data)
+            self.assertEqual(data["catalog_size"], 40)
+            self.assertEqual(data["intent"]["output_modality"], "video")
+            self.assertEqual(data["intent"]["constraints"]["duration_seconds"], 30)
+            self.assertEqual(len(data["recommendations"]), 3)
+            self.assertEqual([r["rank"] for r in data["recommendations"]], [1, 2, 3])
+            self.assertEqual(data["recommendations"][0]["slug"], "bytedance/seedance-2-5")
+            self.assertEqual(data["recommendations"][0]["display_name"], "Seedance 2.5")
+            self.assertEqual(data["recommendations"][0]["vendor"], "ByteDance Seed")
+            for rec in data["recommendations"]:
+                self.assertEqual(set(rec.keys()), {"rank", "slug", "display_name", "vendor",
+                                                   "output_modalities", "score", "reason"})
+            self.assertEqual(data["llm"]["model"], "mock-llm")
+            self.assertEqual(data["llm"]["pipeline"], "two-stage")
+            self.assertNotIn("sk-test", proc.stdout)
+            self.assertNotIn("sk-test", proc.stderr)
+            # two calls: intent then ranking
+            self.assertEqual(len(server.requests), 2)
+            self.assertEqual(server.requests[0]["model"], "mock-llm")
+            self.assertEqual(server.headers[0].get("Authorization"), "Bearer sk-test")
+            ranking_payload = json.loads(server.requests[1]["messages"][1]["content"])
+            self.assertEqual(len(ranking_payload["candidates"]), 11)
+            self.assertEqual(ranking_payload["prompt"], "生成一个9:16竖屏口播视频，30秒，带配音")
+            self.assertEqual(ranking_payload["top_k"], 3)
+            # output is stable across identical runs
+            proc2 = run_cli("recommend", "生成一个9:16竖屏口播视频，30秒，带配音", "--top-k", "3", "--json",
+                            "--llm-model", "mock-llm", "--llm-base-url", server.base_url,
+                            "--llm-api-key", "sk-test")
+            self.assertEqual(json.loads(proc.stdout), json.loads(proc2.stdout))
+
+    def test_recommend_human_output_with_mock_llm(self):
+        with MockOpenAIServer(two_stage_handler(CODE_INTENT, CODE_RANKING)) as server:
+            proc = run_cli("recommend", "写一段Python代码，帮我debug这个报错", "--top-k", "2",
+                           "--llm-model", "mock-llm", "--llm-base-url", server.base_url,
+                           "--llm-api-key", "sk-test")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("Intent: output_modality=text task=coding", proc.stdout)
+            self.assertIn("LLM: mock-llm @", proc.stdout)
+            self.assertIn("1. `deepseek/deepseek-v4.1-flash` (Deepseek V4.1 Flash) — 9.00/10", proc.stdout)
+            self.assertIn("2. `zhipu/glm-5.3-flash`", proc.stdout)
+            self.assertIn("/10 —", proc.stdout)
+
+    def test_recommend_env_configuration(self):
+        with MockOpenAIServer(two_stage_handler(CODE_INTENT, CODE_RANKING)) as server:
+            env = {
+                "RECOMMENDER_LLM_MODEL": "env-llm",
+                "RECOMMENDER_LLM_BASE_URL": server.base_url,
+                "RECOMMENDER_LLM_API_KEY": "sk-env",
+            }
+            proc, data = run_cli_json("recommend", "写一段Python代码", env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(data["llm"]["model"], "env-llm")
+            self.assertEqual(server.requests[0]["model"], "env-llm")
+            self.assertEqual(server.headers[0].get("Authorization"), "Bearer sk-env")
+
+    def test_flag_overrides_env(self):
+        with MockOpenAIServer(two_stage_handler(CODE_INTENT, CODE_RANKING)) as server:
+            env = {
+                "RECOMMENDER_LLM_MODEL": "env-llm",
+                "RECOMMENDER_LLM_BASE_URL": "http://127.0.0.1:1/v1",
+                "RECOMMENDER_LLM_API_KEY": "sk-env",
+            }
+            proc, data = run_cli_json("recommend", "写一段Python代码", "--llm-model", "flag-llm",
+                                      "--llm-base-url", server.base_url, env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(data["llm"]["model"], "flag-llm")
+            self.assertEqual(server.requests[0]["model"], "flag-llm")
+            # key still from env
+            self.assertEqual(server.headers[0].get("Authorization"), "Bearer sk-env")
+
+    def test_openai_fallback_env(self):
+        with MockOpenAIServer(two_stage_handler(CODE_INTENT, CODE_RANKING)) as server:
+            env = {"OPENAI_MODEL": "openai-env-llm", "OPENAI_BASE_URL": server.base_url,
+                   "OPENAI_API_KEY": "sk-openai"}
+            proc, data = run_cli_json("recommend", "写一段Python代码", env=env)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(data["llm"]["model"], "openai-env-llm")
+            self.assertEqual(server.headers[0].get("Authorization"), "Bearer sk-openai")
+
+    def test_missing_api_key_clear_error(self):
+        proc = run_cli("recommend", "写一段Python代码", "--json")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("No LLM API key configured", proc.stderr)
+        self.assertIn("--llm-api-key", proc.stderr)
+        self.assertIn("OPENAI_API_KEY", proc.stderr)
+        self.assertEqual(proc.stdout, "")
+
+    def test_http_error_clear_error(self):
+        with MockOpenAIServer(lambda body, i: (401, {"error": {"message": "invalid api key"}})) as server:
+            proc = run_cli("recommend", "写一段Python代码", "--llm-base-url", server.base_url,
+                           "--llm-api-key", "sk-bad", "--llm-timeout", "5")
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("HTTP 401", proc.stderr)
+
+    def test_invalid_llm_json_clear_error(self):
+        with MockOpenAIServer(lambda body, i: chat_reply("not json at all")) as server:
+            proc = run_cli("recommend", "写一段Python代码", "--llm-base-url", server.base_url,
+                           "--llm-api-key", "sk", "--llm-timeout", "5")
+            self.assertEqual(proc.returncode, 1)
+            self.assertIn("error:", proc.stderr)
+
+    def test_top_k_option(self):
+        with MockOpenAIServer(two_stage_handler(VIDEO_INTENT, VIDEO_RANKING)) as server:
+            args = ["recommend", "生成视频", "--llm-base-url", server.base_url, "--llm-api-key", "sk"]
+            proc, data = run_cli_json(*args, "--top-k", "1")
+            self.assertEqual(len(data["recommendations"]), 1)
+            proc, data = run_cli_json(*args, "--top-k", "10")
+            self.assertEqual(len(data["recommendations"]), 3)  # only 3 returned by the mock LLM
+
+    def test_unknown_slug_is_ignored_with_note(self):
+        ranking = {"recommendations": [
+            {"slug": "not/a-real-model", "score": 10, "reason": "nope"},
+            {"slug": "bytedance/seedance-2-5", "score": 9.0, "reason": "ok"},
+        ]}
+        with MockOpenAIServer(two_stage_handler(VIDEO_INTENT, ranking)) as server:
+            proc, data = run_cli_json("recommend", "生成视频", "--llm-base-url", server.base_url,
+                                      "--llm-api-key", "sk")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual([r["slug"] for r in data["recommendations"]], ["bytedance/seedance-2-5"])
+            self.assertTrue(any("not/a-real-model" in n for n in data["notes"]))
+            self.assertEqual(data["validation"]["dropped_unknown_slugs"], ["not/a-real-model"])
+
+    def test_empty_prompt_errors(self):
+        proc = run_cli("recommend", "   ", "--llm-api-key", "sk")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("prompt is empty", proc.stderr)
+
+
+class CatalogCliTest(CatalogTestCase):
     def test_catalog_list_json(self):
         proc = run_cli("catalog", "list", "--json")
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -118,25 +260,37 @@ else:
             with open(out_path) as fh:
                 payload = json.load(fh)
             self.assertEqual([m["slug"] for m in payload["models"]], ["mock/one", "mock/two"])
-            # the failed model is kept (not silently dropped) and marked
             two = [m for m in payload["models"] if m["slug"] == "mock/two"][0]
             self.assertTrue(two.get("_inspect_failed"))
             self.assertEqual(two["output_modalities"], ["video"])
 
             # the temp catalog can be used for recommendations (--catalog)
-            rec = run_cli("--catalog", out_path, "recommend", "写一段Python代码", "--json")
-            self.assertEqual(rec.returncode, 0, rec.stderr)
-            data = json.loads(rec.stdout)
-            self.assertEqual(data["catalog_size"], 2)
+            intent_obj = {"output_modality": "text", "task": "coding", "constraints": {},
+                          "preferences": {}, "summary": "code"}
+            ranking_obj = {"recommendations": [
+                {"slug": "mock/one", "score": 8.5, "reason": "mock text model"},
+            ]}
+            with MockOpenAIServer(two_stage_handler(intent_obj, ranking_obj)) as server:
+                proc = run_cli("--catalog", out_path, "recommend", "写一段Python代码", "--json",
+                               "--llm-base-url", server.base_url, "--llm-api-key", "sk")
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                data = json.loads(proc.stdout)
+                self.assertEqual(data["catalog_size"], 2)
+                payload2 = json.loads(server.requests[1]["messages"][1]["content"])
+                self.assertEqual([c["slug"] for c in payload2["candidates"]], ["mock/one"])
 
     def test_version_and_help(self):
         proc = run_cli("--version")
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("0.1.0", proc.stdout)
+        self.assertIn("0.2.0", proc.stdout)
         proc = run_cli("--help")
         self.assertEqual(proc.returncode, 0)
         self.assertIn("recommend", proc.stdout)
         self.assertIn("catalog", proc.stdout)
+        proc = run_cli("recommend", "--help")
+        self.assertEqual(proc.returncode, 0)
+        for flag in ("--llm-model", "--llm-base-url", "--llm-api-key", "--llm-timeout", "--top-k", "--json"):
+            self.assertIn(flag, proc.stdout)
 
 
 if __name__ == "__main__":

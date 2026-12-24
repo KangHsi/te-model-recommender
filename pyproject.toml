@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "te-model-recommender"
-version = "0.1.0"
-description = "Standalone prompt-based recommender for TokenEase (TE) models with reasons"
+version = "0.2.0"
+description = "LLM-powered prompt-based recommender for TokenEase (TE) models with reasons"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
