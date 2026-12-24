@@ -14,6 +14,7 @@ CLI = [sys.executable, "-m", "te_model_recommender"]
 LLM_ENV_NAMES = (
     "RECOMMENDER_LLM_MODEL", "OPENAI_MODEL", "RECOMMENDER_LLM_BASE_URL", "OPENAI_BASE_URL",
     "RECOMMENDER_LLM_API_KEY", "OPENAI_API_KEY", "RECOMMENDER_LLM_TIMEOUT",
+    "RECOMMENDER_LLM_REASONING_EFFORT", "OPENAI_REASONING_EFFORT",
 )
 
 
@@ -181,6 +182,86 @@ class RecommendCliTest(CatalogTestCase):
             self.assertTrue(any("not/a-real-model" in n for n in data["notes"]))
             self.assertEqual(data["validation"]["dropped_unknown_slugs"], ["not/a-real-model"])
 
+    def test_recommend_json_reports_reasoning_effort(self):
+        with MockOpenAIServer(two_stage_handler(CODE_INTENT, CODE_RANKING)) as server:
+            proc = run_cli("recommend", "写一段Python代码", "--json", "--llm-model", "mock-llm",
+                           "--llm-base-url", server.base_url, "--llm-api-key", "sk",
+                           "--llm-reasoning-effort", "high")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = json.loads(proc.stdout)
+            self.assertEqual(data["llm"]["reasoning_effort"], "high")
+            # both LLM calls (intent and ranking) carry reasoning_effort
+            self.assertEqual(len(server.requests), 2)
+            for body in server.requests:
+                self.assertEqual(body.get("reasoning_effort"), "high")
+
+    def test_recommend_without_reasoning_effort_omits_field(self):
+        with MockOpenAIServer(two_stage_handler(CODE_INTENT, CODE_RANKING)) as server:
+            proc = run_cli("recommend", "写一段Python代码", "--json", "--llm-base-url", server.base_url,
+                           "--llm-api-key", "sk")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            data = json.loads(proc.stdout)
+            self.assertIsNone(data["llm"]["reasoning_effort"])
+            for body in server.requests:
+                self.assertNotIn("reasoning_effort", body)
+
+    def test_reasoning_effort_env_precedence(self):
+        with MockOpenAIServer(two_stage_handler(CODE_INTENT, CODE_RANKING)) as server:
+            base_env = {"RECOMMENDER_LLM_BASE_URL": server.base_url, "RECOMMENDER_LLM_API_KEY": "sk"}
+            # RECOMMENDER_LLM_REASONING_EFFORT
+            proc, data = run_cli_json("recommend", "写一段Python代码",
+                                      env=dict(base_env, RECOMMENDER_LLM_REASONING_EFFORT="low"))
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(data["llm"]["reasoning_effort"], "low")
+            self.assertEqual(server.requests[-1].get("reasoning_effort"), "low")
+            # OPENAI_REASONING_EFFORT fallback
+            proc, data = run_cli_json("recommend", "写一段Python代码",
+                                      env=dict(base_env, OPENAI_REASONING_EFFORT="medium"))
+            self.assertEqual(data["llm"]["reasoning_effort"], "medium")
+            self.assertEqual(server.requests[-1].get("reasoning_effort"), "medium")
+            # flag overrides env
+            proc, data = run_cli_json("recommend", "写一段Python代码", "--llm-reasoning-effort", "high",
+                                      env=dict(base_env, RECOMMENDER_LLM_REASONING_EFFORT="low",
+                                               OPENAI_REASONING_EFFORT="low"))
+            self.assertEqual(data["llm"]["reasoning_effort"], "high")
+            self.assertEqual(server.requests[-1].get("reasoning_effort"), "high")
+            # explicit "off" disables the field even when env is set
+            proc, data = run_cli_json("recommend", "写一段Python代码", "--llm-reasoning-effort", "off",
+                                      env=dict(base_env, RECOMMENDER_LLM_REASONING_EFFORT="high"))
+            self.assertIsNone(data["llm"]["reasoning_effort"])
+            self.assertNotIn("reasoning_effort", server.requests[-1])
+
+    def test_invalid_reasoning_effort_errors_with_exit_code_2(self):
+        with MockOpenAIServer(two_stage_handler(CODE_INTENT, CODE_RANKING)) as server:
+            proc = run_cli("recommend", "写一段Python代码", "--llm-base-url", server.base_url,
+                           "--llm-api-key", "sk", "--llm-reasoning-effort", "extreme")
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("Invalid reasoning effort", proc.stderr)
+            self.assertIn("--llm-reasoning-effort", proc.stderr)
+            self.assertIn("low", proc.stderr)
+            self.assertEqual(proc.stdout, "")
+            self.assertEqual(len(server.requests), 0)
+            # invalid value from the environment is also a clear error
+            proc = run_cli("recommend", "写一段Python代码", "--llm-base-url", server.base_url,
+                           "--llm-api-key", "sk",
+                           env={"RECOMMENDER_LLM_REASONING_EFFORT": "super"})
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("Invalid reasoning effort", proc.stderr)
+
+    def test_recommend_human_shows_reasoning_effort(self):
+        with MockOpenAIServer(two_stage_handler(CODE_INTENT, CODE_RANKING)) as server:
+            proc = run_cli("recommend", "写一段Python代码", "--llm-base-url", server.base_url,
+                           "--llm-api-key", "sk", "--llm-model", "mock-llm",
+                           "--llm-reasoning-effort", "high")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("LLM: mock-llm @", proc.stdout)
+            self.assertIn("(reasoning_effort=high)", proc.stdout)
+
+    def test_recommend_help_lists_reasoning_effort(self):
+        proc = run_cli("recommend", "--help")
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("--llm-reasoning-effort", proc.stdout)
+
     def test_empty_prompt_errors(self):
         proc = run_cli("recommend", "   ", "--llm-api-key", "sk")
         self.assertEqual(proc.returncode, 2)
@@ -282,7 +363,7 @@ else:
     def test_version_and_help(self):
         proc = run_cli("--version")
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("0.2.0", proc.stdout)
+        self.assertIn("0.3.0", proc.stdout)
         proc = run_cli("--help")
         self.assertEqual(proc.returncode, 0)
         self.assertIn("recommend", proc.stdout)

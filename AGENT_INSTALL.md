@@ -23,13 +23,14 @@
    - 如果 `pip install -e .` 因网络失败，告诉我错误并建议重试或改用 `python3 -m te_model_recommender` 免安装方式。
 
 4. 配置我自己的 LLM（OpenAI-compatible 端点）
-   - 先检查我当前 shell 是否已设置：RECOMMENDER_LLM_API_KEY / RECOMMENDER_LLM_BASE_URL / RECOMMENDER_LLM_MODEL（或 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL）。
+   - 先检查我当前 shell 是否已设置：RECOMMENDER_LLM_API_KEY / RECOMMENDER_LLM_BASE_URL / RECOMMENDER_LLM_MODEL / RECOMMENDER_LLM_REASONING_EFFORT（或 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL / OPENAI_REASONING_EFFORT）。
      只检查是否存在，不要把 key 的值打印出来、写入文件或提交到 git。
    - 如果已有配置：直接使用。
    - 如果没有：向我询问以下信息（可以只回答 API key，其余用默认值）：
        * API key（必填）
        * base URL（可选，默认 https://api.openai.com/v1；任何 OpenAI-compatible 服务都可以，如 Azure 兼容网关、本地 vLLM/Ollama）
        * model（可选，默认 gpt-4o-mini）
+       * reasoning effort（可选，low / medium / high；默认不发送该字段）
      然后以 `export RECOMMENDER_LLM_API_KEY=...` 的方式在当前会话设置，并告诉我以后要在 shell 启动文件（如 ~/.zshrc / ~/.bashrc）中自行持久化 —— 请不要把 key 写进仓库或任何提交。
    - 如果我暂时不想用真实 LLM，可以跳过真实验证并告诉我如何手动运行。
 
@@ -76,6 +77,9 @@
 
 **Q: 想用自己的网关 / 本地模型？**
 任何 OpenAI-compatible 服务都可以：`export RECOMMENDER_LLM_BASE_URL=http://localhost:8000/v1`、`export RECOMMENDER_LLM_MODEL=my-model`、`export RECOMMENDER_LLM_API_KEY=...`（本地服务可随意填一个非空值）。也可以逐次传 `--llm-base-url/--llm-model/--llm-api-key`。
+
+**Q: 想调整模型推理强度？**
+设置 `RECOMMENDER_LLM_REASONING_EFFORT=low|medium|high`，或逐次传 `--llm-reasoning-effort high`（会以 OpenAI-compatible 的 `reasoning_effort` 字段发送；不设置时不发送该字段）。
 
 **Q: `catalog refresh` 报找不到 `te`？**
 刷新目录快照需要本机安装 TokenEase CLI（`te`）。用 `--te-bin /path/to/te` 或环境变量 `TE_BIN` 指定路径。`catalog list` 和 `recommend` 不依赖 `te`，只读内置快照。

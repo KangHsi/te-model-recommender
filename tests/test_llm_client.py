@@ -11,9 +11,11 @@ from te_model_recommender.llm_client import (
     ChatClient,
     LLMConfig,
     LLMConfigurationError,
+    LLMConfigValueError,
     LLMError,
     chat_json,
     extract_message_content,
+    normalize_reasoning_effort,
     parse_json_content,
 )
 
@@ -23,7 +25,8 @@ class ConfigTest(unittest.TestCase):
         self._saved = {k: os.environ.get(k) for k in (
             "RECOMMENDER_LLM_MODEL", "OPENAI_MODEL", "RECOMMENDER_LLM_BASE_URL",
             "OPENAI_BASE_URL", "RECOMMENDER_LLM_API_KEY", "OPENAI_API_KEY",
-            "RECOMMENDER_LLM_TIMEOUT")}
+            "RECOMMENDER_LLM_TIMEOUT", "RECOMMENDER_LLM_REASONING_EFFORT",
+            "OPENAI_REASONING_EFFORT")}
         for k in self._saved:
             os.environ.pop(k, None)
 
@@ -86,6 +89,88 @@ class ConfigTest(unittest.TestCase):
         msg = str(ctx.exception)
         self.assertIn("--llm-api-key", msg)
         self.assertIn("RECOMMENDER_LLM_API_KEY", msg)
+
+
+class ReasoningEffortConfigTest(unittest.TestCase):
+    """--llm-reasoning-effort / RECOMMENDER_LLM_REASONING_EFFORT / OPENAI_REASONING_EFFORT."""
+
+    ENV_NAMES = (
+        "RECOMMENDER_LLM_REASONING_EFFORT", "OPENAI_REASONING_EFFORT",
+        "RECOMMENDER_LLM_API_KEY", "OPENAI_API_KEY", "RECOMMENDER_LLM_BASE_URL",
+        "OPENAI_BASE_URL", "RECOMMENDER_LLM_MODEL", "OPENAI_MODEL",
+    )
+
+    def setUp(self):
+        self._saved = {k: os.environ.get(k) for k in self.ENV_NAMES}
+        for k in self.ENV_NAMES:
+            os.environ.pop(k, None)
+
+    def tearDown(self):
+        for k, v in self._saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    def test_default_is_not_set(self):
+        cfg = LLMConfig.from_env()
+        self.assertIsNone(cfg.reasoning_effort)
+        self.assertIsNone(cfg.public_dict()["reasoning_effort"])
+
+    def test_normalize_values(self):
+        self.assertEqual(normalize_reasoning_effort("low"), "low")
+        self.assertEqual(normalize_reasoning_effort(" Medium "), "medium")
+        self.assertEqual(normalize_reasoning_effort("HIGH"), "high")
+        self.assertIsNone(normalize_reasoning_effort(None))
+        for off in ("", "  ", "off", "OFF", "none", "default"):
+            self.assertIsNone(normalize_reasoning_effort(off), off)
+
+    def test_normalize_invalid_value_raises(self):
+        with self.assertRaises(LLMConfigValueError) as ctx:
+            normalize_reasoning_effort("extreme")
+        msg = str(ctx.exception)
+        self.assertIn("extreme", msg)
+        self.assertIn("--llm-reasoning-effort", msg)
+        self.assertIn("RECOMMENDER_LLM_REASONING_EFFORT", msg)
+        with self.assertRaises(LLMConfigurationError):  # subclass, catchable as config error
+            normalize_reasoning_effort("max")
+
+    def test_direct_constructor_validates(self):
+        self.assertEqual(LLMConfig(reasoning_effort="high").reasoning_effort, "high")
+        self.assertIsNone(LLMConfig(reasoning_effort="off").reasoning_effort)
+        with self.assertRaises(LLMConfigValueError):
+            LLMConfig(reasoning_effort="ultra")
+
+    def test_env_recommender_variable(self):
+        os.environ["RECOMMENDER_LLM_REASONING_EFFORT"] = "high"
+        self.assertEqual(LLMConfig.from_env().reasoning_effort, "high")
+
+    def test_env_openai_fallback(self):
+        os.environ["OPENAI_REASONING_EFFORT"] = "low"
+        self.assertEqual(LLMConfig.from_env().reasoning_effort, "low")
+
+    def test_recommender_env_wins_over_openai_env(self):
+        os.environ["RECOMMENDER_LLM_REASONING_EFFORT"] = "high"
+        os.environ["OPENAI_REASONING_EFFORT"] = "low"
+        self.assertEqual(LLMConfig.from_env().reasoning_effort, "high")
+
+    def test_explicit_argument_wins_over_env(self):
+        os.environ["RECOMMENDER_LLM_REASONING_EFFORT"] = "high"
+        os.environ["OPENAI_REASONING_EFFORT"] = "high"
+        cfg = LLMConfig.from_env(reasoning_effort="low")
+        self.assertEqual(cfg.reasoning_effort, "low")
+        # empty string explicitly disables the field even if env is set
+        cfg = LLMConfig.from_env(reasoning_effort="")
+        self.assertIsNone(cfg.reasoning_effort)
+
+    def test_env_invalid_value_raises(self):
+        os.environ["RECOMMENDER_LLM_REASONING_EFFORT"] = "super"
+        with self.assertRaises(LLMConfigValueError):
+            LLMConfig.from_env()
+        os.environ.pop("RECOMMENDER_LLM_REASONING_EFFORT")
+        os.environ["OPENAI_REASONING_EFFORT"] = "super"
+        with self.assertRaises(LLMConfigValueError):
+            LLMConfig.from_env()
 
 
 class JsonParsingTest(unittest.TestCase):
@@ -185,6 +270,35 @@ class HttpCallTest(CatalogTestCase):
                 chat_json(client, [{"role": "user", "content": "hi"}], retries=1)
             self.assertIn("valid JSON", str(ctx.exception))
             self.assertEqual(len(server.requests), 2)
+
+    def test_reasoning_effort_included_in_request_body_when_configured(self):
+        with MockOpenAIServer(lambda body, i: chat_reply('{"ok": true}')) as server:
+            cfg = LLMConfig(model="m", base_url=server.base_url, api_key="sk", timeout=5,
+                            reasoning_effort="high")
+            ChatClient(cfg).chat([{"role": "user", "content": "hi"}])
+            self.assertEqual(server.requests[0].get("reasoning_effort"), "high")
+
+    def test_reasoning_effort_omitted_when_not_configured(self):
+        with MockOpenAIServer(lambda body, i: chat_reply('{"ok": true}')) as server:
+            cfg = LLMConfig(model="m", base_url=server.base_url, api_key="sk", timeout=5)
+            ChatClient(cfg).chat([{"role": "user", "content": "hi"}])
+            self.assertNotIn("reasoning_effort", server.requests[0])
+
+    def test_reasoning_effort_env_reaches_request_body(self):
+        saved = {k: os.environ.get(k) for k in ("RECOMMENDER_LLM_REASONING_EFFORT", "OPENAI_REASONING_EFFORT")}
+        try:
+            os.environ.pop("OPENAI_REASONING_EFFORT", None)
+            os.environ["RECOMMENDER_LLM_REASONING_EFFORT"] = "medium"
+            with MockOpenAIServer(lambda body, i: chat_reply('{"ok": true}')) as server:
+                cfg = LLMConfig.from_env(model="m", base_url=server.base_url, api_key="sk", timeout=5)
+                ChatClient(cfg).chat([{"role": "user", "content": "hi"}])
+                self.assertEqual(server.requests[0].get("reasoning_effort"), "medium")
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
     def test_models_endpoint_is_not_used(self):
         # the client must only call /chat/completions

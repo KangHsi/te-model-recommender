@@ -11,6 +11,9 @@ variables second:
 * base:    ``--llm-base-url`` / ``RECOMMENDER_LLM_BASE_URL`` / ``OPENAI_BASE_URL``
 * key:     ``--llm-api-key``  / ``RECOMMENDER_LLM_API_KEY``  / ``OPENAI_API_KEY``
 * timeout: ``--llm-timeout``  / ``RECOMMENDER_LLM_TIMEOUT``
+* reasoning effort: ``--llm-reasoning-effort`` /
+  ``RECOMMENDER_LLM_REASONING_EFFORT`` / ``OPENAI_REASONING_EFFORT``
+  (``low`` / ``medium`` / ``high``; omitted from the request body when unset)
 
 The API key is only ever put into the ``Authorization`` header; it is never
 printed, logged or written to disk.
@@ -29,6 +32,11 @@ DEFAULT_MODEL = "gpt-4o-mini"
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_TIMEOUT = 60.0
 
+# Values accepted for the optional ``reasoning_effort`` request field.  The
+# empty string / "off" means "do not send the field at all".
+REASONING_EFFORT_VALUES = ("low", "medium", "high")
+REASONING_EFFORT_OFF_VALUES = ("", "off", "none", "default")
+
 
 class LLMConfigurationError(RuntimeError):
     """Raised when the LLM endpoint is not configured (e.g. no API key)."""
@@ -36,6 +44,32 @@ class LLMConfigurationError(RuntimeError):
 
 class LLMError(RuntimeError):
     """Raised when the LLM endpoint fails (HTTP error, timeout, bad payload...)."""
+
+
+class LLMConfigValueError(LLMConfigurationError):
+    """Raised when a configuration value (e.g. --llm-reasoning-effort) is invalid."""
+
+
+def normalize_reasoning_effort(value: Optional[Any]) -> Optional[str]:
+    """Normalize a reasoning-effort setting to ``low``/``medium``/``high`` or ``None``.
+
+    ``None`` (or an empty string / ``off`` / ``none`` / ``default``) means the
+    ``reasoning_effort`` field is not sent, which keeps chat/completions
+    requests compatible with endpoints that do not understand it.
+    """
+    if value is None:
+        return None
+    text = str(value).strip().lower()
+    if text in REASONING_EFFORT_OFF_VALUES:
+        return None
+    if text in REASONING_EFFORT_VALUES:
+        return text
+    raise LLMConfigValueError(
+        "Invalid reasoning effort %r. Use one of: %s (or 'off' / empty to not send "
+        "the reasoning_effort field). Set it with --llm-reasoning-effort, "
+        "RECOMMENDER_LLM_REASONING_EFFORT or OPENAI_REASONING_EFFORT."
+        % (value, ", ".join(REASONING_EFFORT_VALUES))
+    )
 
 
 @dataclass
@@ -46,6 +80,10 @@ class LLMConfig:
     base_url: str = DEFAULT_BASE_URL
     api_key: Optional[str] = None
     timeout: float = DEFAULT_TIMEOUT
+    reasoning_effort: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        self.reasoning_effort = normalize_reasoning_effort(self.reasoning_effort)
 
     @classmethod
     def from_env(
@@ -54,6 +92,7 @@ class LLMConfig:
         base_url: Optional[str] = None,
         api_key: Optional[str] = None,
         timeout: Optional[Any] = None,
+        reasoning_effort: Optional[Any] = None,
     ) -> "LLMConfig":
         """Resolve configuration: explicit argument > env var > default."""
         resolved_model = (
@@ -82,16 +121,28 @@ class LLMConfig:
             timeout_value = DEFAULT_TIMEOUT
         if timeout_value <= 0:
             timeout_value = DEFAULT_TIMEOUT
+        # Explicit flag > RECOMMENDER_LLM_REASONING_EFFORT > OPENAI_REASONING_EFFORT
+        if reasoning_effort is None:
+            reasoning_effort = os.environ.get("RECOMMENDER_LLM_REASONING_EFFORT")
+        if reasoning_effort is None:
+            reasoning_effort = os.environ.get("OPENAI_REASONING_EFFORT")
+        resolved_effort = normalize_reasoning_effort(reasoning_effort)
         return cls(
             model=str(resolved_model),
             base_url=str(resolved_base),
             api_key=str(resolved_key) if resolved_key else None,
             timeout=timeout_value,
+            reasoning_effort=resolved_effort,
         )
 
     def public_dict(self) -> Dict[str, Any]:
         """Non-sensitive description of the configuration (safe for output)."""
-        return {"model": self.model, "base_url": self.base_url, "timeout": self.timeout}
+        return {
+            "model": self.model,
+            "base_url": self.base_url,
+            "timeout": self.timeout,
+            "reasoning_effort": self.reasoning_effort,
+        }
 
 
 class ChatClient:
@@ -126,6 +177,10 @@ class ChatClient:
         }
         if max_tokens is not None:
             body["max_tokens"] = int(max_tokens)
+        # OpenAI-compatible ``reasoning_effort``: only sent when configured, so
+        # endpoints that do not know the field are never affected.
+        if self.config.reasoning_effort:
+            body["reasoning_effort"] = self.config.reasoning_effort
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(
             url,

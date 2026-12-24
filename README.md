@@ -53,6 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/KangHsi/te-model-recommender/main/i
 | `RECOMMENDER_LLM_BASE_URL`（或 `OPENAI_BASE_URL`） | OpenAI-compatible 服务地址 | `https://api.openai.com/v1` |
 | `RECOMMENDER_LLM_MODEL`（或 `OPENAI_MODEL`） | 模型名 | `gpt-4o-mini` |
 | `RECOMMENDER_LLM_TIMEOUT` | 单次请求超时（秒） | `60` |
+| `RECOMMENDER_LLM_REASONING_EFFORT`（或 `OPENAI_REASONING_EFFORT`） | 推理强度 `low` / `medium` / `high`（`off` 或留空 = 不发送该字段） | 不发送 |
 
 完整参数（`--llm-*` 覆盖环境变量）见下方「LLM 配置」。
 
@@ -110,8 +111,10 @@ python3 -m te_model_recommender recommend "text to speech for a product intro" \
 | `--llm-base-url` | `RECOMMENDER_LLM_BASE_URL` → `OPENAI_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible 服务的 base URL |
 | `--llm-api-key` | `RECOMMENDER_LLM_API_KEY` → `OPENAI_API_KEY` | 无（必填） | 以 `Authorization: Bearer <key>` 发送；不会打印或写入磁盘 |
 | `--llm-timeout` | `RECOMMENDER_LLM_TIMEOUT` | `60`（秒） | 单次请求超时 |
+| `--llm-reasoning-effort` | `RECOMMENDER_LLM_REASONING_EFFORT` → `OPENAI_REASONING_EFFORT` | 不发送 | 推理强度：`low` / `medium` / `high`（也接受 `off` / `none` / 空字符串表示不发送该字段）。配置后在请求体中带上 `"reasoning_effort": "<level>"`（OpenAI-compatible 标准字段）；未配置时请求体完全不含该字段，保持与不支持该字段的端点兼容。非法值报错并退出码 2 |
 
 - 请求形如 `POST {base_url}/chat/completions`，只使用 Python 标准库 `urllib.request`，不引入第三方依赖。
+- 推理强度示例：`--llm-reasoning-effort high` 或 `export RECOMMENDER_LLM_REASONING_EFFORT=high`；`--json` 输出的 `llm.reasoning_effort` 会显示解析后的值（未配置为 `null`），`llm` 中仍不包含任何密钥。
 - 缺少 API key 时会给出可操作的错误提示（说明可用 `--llm-api-key` 或环境变量配置），退出码 2。
 - HTTP 错误、超时、非法 JSON 响应会给出清晰错误（退出码 1）；LLM 返回内容不是合法 JSON 时会重试一次，仍失败再报错。
 
@@ -169,7 +172,7 @@ Catalog: 40 models
       "reason": "支持 30 秒、9:16 与原生音频生成；价档标准。"
     }
   ],
-  "llm": {"model": "gpt-4o-mini", "base_url": "https://api.openai.com/v1", "timeout": 60.0, "pipeline": "two-stage"},
+  "llm": {"model": "gpt-4o-mini", "base_url": "https://api.openai.com/v1", "timeout": 60.0, "reasoning_effort": null, "pipeline": "two-stage"},
   "validation": {"dropped_unknown_slugs": [], "duplicates_merged": 0, "invalid_entries": 0, "missing_scores": 0},
   "notes": []
 }
@@ -234,7 +237,7 @@ prompt + intent + cards + top_k ──▶ ③ 排序打分（LLM 调用 2）─�
 
 ### 2. 两阶段 LLM 流程（`pipeline.py`）
 
-推荐固定进行两次 LLM 调用（`POST {base_url}/chat/completions`）：
+推荐固定进行两次 LLM 调用（`POST {base_url}/chat/completions`；若配置了 `--llm-reasoning-effort` / `RECOMMENDER_LLM_REASONING_EFFORT`，请求体额外带 `reasoning_effort`）：
 
 **① 意图抽取**（`temperature=0`）
 
@@ -370,7 +373,7 @@ te-model-recommender/
 
 **扩展点**
 
-- **换 LLM 端点 / 模型**：`--llm-base-url`、`--llm-model`、`--llm-api-key` 或对应环境变量；任何 OpenAI-compatible 服务都可以。
+- **换 LLM 端点 / 模型**：`--llm-base-url`、`--llm-model`、`--llm-api-key`、`--llm-reasoning-effort` 或对应环境变量；任何 OpenAI-compatible 服务都可以。
 - **调整提示词**：意图与排序提示词集中在 `prompts.py`，可直接修改（例如增加行业偏好、指定输出语言或自定义评分口径）。
 - **调整防幻觉规则**：`pipeline.reconcile_recommendations` 负责 slug/分数/去重/排序/字段回填，便于按需收紧或放宽。
 - **自定义目录 / 离线替换**：`--catalog PATH` 或环境变量 `TE_MODEL_RECOMMENDER_CATALOG`；也可以 `te_model_recommender.catalog.Catalog(payload)` 构造内存目录后调用 `pipeline.recommend_llm(prompt, catalog, client, top_k)`。
@@ -387,7 +390,7 @@ python3 -m unittest discover -s tests -v
 
 - `tests/test_catalog.py`：40 个模型与 5 大输出模态计数、必需字段、快照完整、无密钥、op 元数据保留。
 - `tests/test_cards.py`：能力卡片只引用目录事实、包含 duration/resolution/aspect_ratio/音频/首尾帧等关键参数、文本模型字段完整、整体体积可控、40 个模型全部有卡片、五模态候选覆盖 40 个模型。
-- `tests/test_llm_client.py`：默认值、环境变量优先级、flag 覆盖、API key 不进输出、缺 key 错误可操作；请求体（model/messages/temperature）与 `Authorization: Bearer` 头；HTTP 错误 / 连接错误 / 非 JSON 响应；JSON 解析支持纯 JSON、```json 围栏、前后杂文本、字符串内含花括号；非法 JSON 重试一次成功与两次失败。
+- `tests/test_llm_client.py`：默认值、环境变量优先级、flag 覆盖、API key 不进输出、缺 key 错误可操作；`--llm-reasoning-effort` / `RECOMMENDER_LLM_REASONING_EFFORT` / `OPENAI_REASONING_EFFORT` 优先级与非法值报错；配置 effort 时请求体含 `reasoning_effort`、未配置时不含；请求体（model/messages/temperature）与 `Authorization: Bearer` 头；HTTP 错误 / 连接错误 / 非 JSON 响应；JSON 解析支持纯 JSON、```json 围栏、前后杂文本、字符串内含花括号；非法 JSON 重试一次成功与两次失败。
 - `tests/test_pipeline.py`：意图规范化与非法模态重试；排序请求只带对应输出模态的卡片；五模态合计覆盖 40 个模型；排序/`top_k` 截断/未知 slug 丢弃/重复去重/catalog 字段回填/稳定 tie-break/分数 clamp；硬负例与中英文 prompt 端到端；空结果两次后报错；LLM 返回的 display_name/vendor/output_modalities 不被信任。
 - `tests/test_cli.py`：`recommend --json` 与人读输出（mock LLM 服务器）、环境变量与 flag 优先级、`OPENAI_*` 回退、缺 key 退出码与提示、HTTP 错误、非法 JSON、`--top-k`、未知 slug 提示；`catalog list` / `catalog refresh`（mock `te`，含 inspect 失败路径与 `--catalog` 临时快照）。
 

@@ -7,7 +7,7 @@ bundled catalog snapshot (``data/catalog.json``) that mirrors the read-only
 with ``python3 -m te_model_recommender catalog refresh``.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 from .catalog import Catalog, load_catalog  # noqa: F401
 from .llm_client import ChatClient, LLMConfig  # noqa: F401

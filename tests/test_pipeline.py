@@ -278,7 +278,8 @@ class EndToEndTest(CatalogTestCase):
         self.assertEqual(result["intent"]["constraints"]["duration_seconds"], 30)
         self.assertEqual(result["catalog_size"], 40)
         self.assertEqual(result["llm"], {"model": "my-llm", "base_url": server.base_url,
-                                         "timeout": 5.0, "pipeline": "two-stage"})
+                                         "timeout": 5.0, "reasoning_effort": None,
+                                         "pipeline": "two-stage"})
         self.assertNotIn("sk-test", json.dumps(result))
         slugs = [r["slug"] for r in result["recommendations"]]
         self.assertEqual(slugs, ["bytedance/seedance-2-5", "pixverse/pixverse-v7"])

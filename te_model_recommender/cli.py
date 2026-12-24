@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional
 from . import __version__
 from .catalog import OUTPUT_DOMAINS, load_catalog
 from .catalog_refresh import TeCliError, refresh_catalog
-from .llm_client import ChatClient, LLMConfig, LLMConfigurationError, LLMError
+from .llm_client import ChatClient, LLMConfig, LLMConfigurationError, LLMConfigValueError, LLMError
 from .pipeline import PipelineError, recommend_llm
 
 
@@ -58,7 +58,10 @@ def _print_human_recommend(result: Dict[str, Any]) -> None:
     print("Prompt: %s" % result["prompt"])
     print("Intent: %s" % _fmt_intent(intent))
     llm_info = result.get("llm") or {}
-    print("LLM: %s @ %s" % (llm_info.get("model"), llm_info.get("base_url")))
+    llm_line = "LLM: %s @ %s" % (llm_info.get("model"), llm_info.get("base_url"))
+    if llm_info.get("reasoning_effort"):
+        llm_line += " (reasoning_effort=%s)" % llm_info["reasoning_effort"]
+    print(llm_line)
     print("Catalog: %d models" % result["catalog_size"])
     for note in result.get("notes") or []:
         print("Note: %s" % note)
@@ -98,12 +101,17 @@ def _cmd_recommend(args: argparse.Namespace) -> int:
     if not prompt:
         print("error: prompt is empty", file=sys.stderr)
         return 2
-    config = LLMConfig.from_env(
-        model=args.llm_model,
-        base_url=args.llm_base_url,
-        api_key=args.llm_api_key,
-        timeout=args.llm_timeout,
-    )
+    try:
+        config = LLMConfig.from_env(
+            model=args.llm_model,
+            base_url=args.llm_base_url,
+            api_key=args.llm_api_key,
+            timeout=args.llm_timeout,
+            reasoning_effort=args.llm_reasoning_effort,
+        )
+    except LLMConfigValueError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
     client = ChatClient(config)
     try:
         result = recommend_llm(prompt, catalog, client, top_k=args.top_k)
@@ -203,6 +211,14 @@ def _add_llm_arguments(parser: argparse.ArgumentParser) -> None:
         type=float,
         default=None,
         help="per-request timeout in seconds (default: env RECOMMENDER_LLM_TIMEOUT, else 60)",
+    )
+    parser.add_argument(
+        "--llm-reasoning-effort",
+        default=None,
+        metavar="LEVEL",
+        help="reasoning effort sent as reasoning_effort to the LLM: low | medium | high "
+             "(or off to omit the field); default: env RECOMMENDER_LLM_REASONING_EFFORT / "
+             "OPENAI_REASONING_EFFORT, else not sent",
     )
 
 
