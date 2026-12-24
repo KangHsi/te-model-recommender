@@ -7,6 +7,71 @@
 - **防幻觉校验**：LLM 只返回 `slug + score + reason`；模型名、厂商、输出模态等展示字段一律由目录快照填充，未知 slug 会被丢弃，分数会被截断并按 slug 稳定排序。
 - **纯标准库、Python 3.9+**：无第三方运行时依赖；测试用 stdlib `unittest`。
 
+## Quickstart
+
+**方式一：让 AI Agent 一键安装** — 把 [AGENT_INSTALL.md](AGENT_INSTALL.md) 里的 prompt 整段复制给 Claude Code / Codex / Cursor 等编码 Agent，它会非交互完成：检查 Python ≥ 3.9、克隆仓库、运行 `install.sh`（创建 `.venv` 并 `pip install -e .`）、引导你配置 LLM、跑一次 `recommend` 验收并汇报用法。
+
+**方式二：手动 3 步**
+
+```sh
+# 1. 获取并安装（POSIX sh，幂等、无需 root，不会打印或保存密钥；也可直接 pip install -e .）
+git clone https://github.com/KangHsi/te-model-recommender.git
+cd te-model-recommender && sh install.sh
+
+# 2. 配置你自己的 OpenAI-compatible LLM（见下表；或改用 --llm-api-key 等参数）
+export RECOMMENDER_LLM_API_KEY="sk-..."
+# 可选：export RECOMMENDER_LLM_BASE_URL=https://api.openai.com/v1
+# 可选：export RECOMMENDER_LLM_MODEL=gpt-4o-mini
+
+# 3. 运行
+.venv/bin/te-model-recommend recommend "生成一个 9:16 竖屏口播视频，30 秒，带配音" --top-k 3
+```
+
+**方式三：免安装直接跑**
+
+```sh
+git clone https://github.com/KangHsi/te-model-recommender.git
+cd te-model-recommender
+export RECOMMENDER_LLM_API_KEY="sk-..."   # 或 OPENAI_API_KEY
+python3 -m te_model_recommender recommend "写一段 Python 代码，帮我 debug 这个报错"
+python3 -m te_model_recommender catalog list --json   # 不需要 LLM，确认 40 个模型
+```
+
+也可以用 curl 管道一键安装（远程执行前请自行审阅 `install.sh` 内容）：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/KangHsi/te-model-recommender/main/install.sh | sh
+```
+
+`install.sh` 支持的环境变量：`TE_MODEL_RECOMMENDER_DIR`（克隆/安装目录，默认 `~/.local/share/te-model-recommender`）、`TE_MODEL_RECOMMENDER_REPO`（克隆源，默认本仓库）、`PYTHON`（指定解释器）、`TE_MODEL_RECOMMENDER_SKIP_VENV=1`（只验证 `python3 -m te_model_recommender`，不建 venv）、`TE_MODEL_RECOMMENDER_NO_CLONE=1`（不在仓库内时直接报错）。脚本可重复执行（幂等）：已存在的仓库、`.venv` 会被复用。
+
+**LLM 环境变量（快速版）**
+
+| 变量 | 说明 | 默认 |
+| --- | --- | --- |
+| `RECOMMENDER_LLM_API_KEY`（或 `OPENAI_API_KEY`） | API key，必填；不会打印/落盘 | 无 |
+| `RECOMMENDER_LLM_BASE_URL`（或 `OPENAI_BASE_URL`） | OpenAI-compatible 服务地址 | `https://api.openai.com/v1` |
+| `RECOMMENDER_LLM_MODEL`（或 `OPENAI_MODEL`） | 模型名 | `gpt-4o-mini` |
+| `RECOMMENDER_LLM_TIMEOUT` | 单次请求超时（秒） | `60` |
+
+完整参数（`--llm-*` 覆盖环境变量）见下方「LLM 配置」。
+
+**示例**
+
+```sh
+$ .venv/bin/te-model-recommend recommend "生成一个 9:16 竖屏口播视频，30 秒，带配音" --top-k 3
+Prompt: 生成一个9:16竖屏口播视频，30秒，带配音
+Intent: output_modality=video task=text2video duration=30s aspect_ratio=9:16 needs_audio
+LLM: gpt-4o-mini @ https://api.openai.com/v1
+Catalog: 40 models
+
+1. `bytedance/seedance-2-5` (Seedance 2.5) — 9.20/10 — ...
+2. `bytedance/seedance-2-6` (Seedance 2.6) — 8.60/10 — ...
+3. `pixverse/pixverse-v7` (PixVerse V7) — 8.10/10 — ...
+```
+
+> 上例分数与理由来自本地的 mock LLM 端点（示例用途），真实结果取决于你配置的 LLM；`catalog list` 不需要 LLM。
+
 ## 安装 / 运行
 
 无需安装即可本地运行（`python3 -m te_model_recommender`）：
@@ -241,6 +306,8 @@ prompt + intent + cards + top_k ──▶ ③ 排序打分（LLM 调用 2）─�
 
 ```
 te-model-recommender/
+├── install.sh                     # POSIX sh 一键安装脚本（幂等、无需 root、不打印/保存密钥）
+├── AGENT_INSTALL.md               # 给 AI 编码 Agent 的一键安装 prompt 与验收清单
 ├── pyproject.toml                 # setuptools 打包，console script te-model-recommend，requires-python >=3.9，无运行时依赖
 ├── README.md
 ├── te_model_recommender/
