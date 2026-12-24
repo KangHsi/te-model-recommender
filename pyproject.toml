@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "te-model-recommender"
+version = "0.1.0"
+description = "Standalone prompt-based recommender for TokenEase (TE) models with reasons"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "KangHsi" }]
+dependencies = []
+
+[project.scripts]
+te-model-recommend = "te_model_recommender.cli:main"
+
+[tool.setuptools]
+packages = ["te_model_recommender"]
+
+[tool.setuptools.package-data]
+te_model_recommender = ["data/*.json"]
