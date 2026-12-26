@@ -104,9 +104,13 @@ class DocsTest(unittest.TestCase):
         for needle in (
             "python3 --version", ">= 3.9", "git clone https://github.com/KangHsi/te-model-recommender.git",
             "sh install.sh", ".venv/bin/te-model-recommend", "RECOMMENDER_LLM_API_KEY",
-            "OPENAI_API_KEY", "catalog list", "recommend", "不要把", "40",
+            "OPENAI_API_KEY", "catalog list", "recommend", "不要把", "47",
+            "dev.tokenease.ai/install.sh", "--no-auto-update", "RECOMMENDER_AUTO_UPDATE",
         ):
             self.assertIn(needle, text)
+        # the catalog is the live 47-model snapshot, not the old 40-model one
+        self.assertNotIn("catalog_size` 为 40", text)
+        self.assertNotIn("text 19 / video 11", text)
 
     def test_readme_has_quickstart_pointing_at_agent_install(self):
         with open(os.path.join(ROOT, "README.md"), "r", encoding="utf-8") as fh:
@@ -119,6 +123,32 @@ class DocsTest(unittest.TestCase):
         self.assertIn("curl -fsSL", readme)
         # Quickstart should be near the top
         self.assertLess(readme.index("## Quickstart"), readme.index("## 工作原理"))
+
+    def test_readme_documents_auto_update_and_47_models(self):
+        with open(os.path.join(ROOT, "README.md"), "r", encoding="utf-8") as fh:
+            readme = fh.read()
+        for needle in (
+            "catalog-47%20models", "47 个模型", "file 1", "file=1",
+            "自动更新", "--no-auto-update", "RECOMMENDER_AUTO_UPDATE",
+            "TE_MODEL_RECOMMENDER_CACHE_DIR", "$XDG_CACHE_HOME",
+            "~/.cache/te-model-recommender/catalog.json",
+            "--catalog PATH", "dev.tokenease.ai/install.sh",
+            "catalog_updated", "catalog_source", "fail-open",
+            "seed3d-3-0", "midjourney/midjourney", "minimax/minimax-h3",
+            "text=19", "video=14", "image=7", "audio=4", "embedding=2",
+        ):
+            self.assertIn(needle, readme)
+        # no stale 40-model numbers remain
+        self.assertNotIn("40 个模型", readme)
+        self.assertNotIn("40%20models", readme)
+        self.assertNotIn("video 11", readme)
+        self.assertNotIn("image 4", readme)
+        self.assertNotIn("video=11", readme)
+        self.assertNotIn("Catalog: 40 models", readme)
+        self.assertNotIn('"catalog_size": 40', readme)
+        # readme must stay free of internal-only wording
+        for banned in ("后端", "生产环境", "数据库", "内部使用", "内部话术"):
+            self.assertNotIn(banned, readme)
 
 
 if __name__ == "__main__":

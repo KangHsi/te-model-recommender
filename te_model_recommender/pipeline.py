@@ -18,7 +18,7 @@ than trusted from the LLM.
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from . import __version__
 from . import catalog as cat
@@ -71,12 +71,28 @@ class PipelineError(RuntimeError):
 # ---------------------------------------------------------------------------
 
 
-def normalize_intent(raw: Any) -> Dict[str, Any]:
+def allowed_modalities(catalog: Optional["cat.Catalog"] = None) -> Tuple[str, ...]:
+    """Output modalities accepted for an intent.
+
+    Always includes the static known set; when a catalog is given, every
+    output modality present in the snapshot is accepted too (so new catalog
+    modalities such as ``file`` work without a code change).
+    """
+    allowed = list(OUTPUT_MODALITIES)
+    if catalog is not None:
+        for modality in catalog.output_modalities():
+            if modality not in allowed:
+                allowed.append(modality)
+    return tuple(allowed)
+
+
+def normalize_intent(raw: Any, allowed_modalities: Optional[Iterable[str]] = None) -> Dict[str, Any]:
     """Normalize the LLM's intent object into the stable output shape."""
     if not isinstance(raw, dict):
         raise PipelineError("LLM intent response is not a JSON object")
     modality = str(raw.get("output_modality") or "").strip().lower()
-    if modality not in OUTPUT_MODALITIES:
+    allowed = tuple(allowed_modalities) if allowed_modalities is not None else OUTPUT_MODALITIES
+    if modality not in allowed:
         raise PipelineError(
             "LLM intent response has an invalid output_modality: %r" % raw.get("output_modality")
         )
@@ -126,16 +142,22 @@ def normalize_intent(raw: Any) -> Dict[str, Any]:
     return intent
 
 
-def extract_intent(client: ChatClient, prompt: str) -> Dict[str, Any]:
-    """Stage 1: ask the LLM for the structured intent."""
-    messages = build_intent_messages(prompt)
+def extract_intent(client: ChatClient, prompt: str,
+                   modalities: Optional[Iterable[str]] = None) -> Dict[str, Any]:
+    """Stage 1: ask the LLM for the structured intent.
+
+    ``modalities`` is the allowed output modality set (the catalog passes its
+    actual modalities); when omitted the static ``OUTPUT_MODALITIES`` is used.
+    """
+    allowed = tuple(modalities) if modalities is not None else OUTPUT_MODALITIES
+    messages = build_intent_messages(prompt, modalities=allowed)
     raw = chat_json(client, messages, temperature=INTENT_TEMPERATURE, retries=1)
     try:
-        return normalize_intent(raw)
+        return normalize_intent(raw, allowed)
     except PipelineError:
         # one retry for a structurally unusable intent
         raw = chat_json(client, messages, temperature=INTENT_TEMPERATURE, retries=1)
-        return normalize_intent(raw)
+        return normalize_intent(raw, allowed)
 
 
 # ---------------------------------------------------------------------------
@@ -276,7 +298,8 @@ def recommend_llm(
 ) -> Dict[str, Any]:
     """Run the two-stage LLM pipeline and return the public result dict."""
     top_k = max(1, min(10, int(top_k)))
-    intent = extract_intent(client, prompt)
+    modalities = allowed_modalities(catalog)
+    intent = extract_intent(client, prompt, modalities=modalities)
     modality = intent["output_modality"]
     candidates = candidate_models(catalog, modality)
     candidates_fallback = False

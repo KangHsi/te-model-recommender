@@ -110,18 +110,28 @@ def _ops_summary(model: Dict[str, Any]) -> Dict[str, Any]:
 def build_card(model: Dict[str, Any]) -> Dict[str, Any]:
     """Build a compact, factual capability card for one model."""
     ops = cat.model_ops(model)
+    # Newer models may have ``summary``/``description`` as null; the card keeps
+    # the keys present and empty rather than failing.
+    summary = _shorten(model.get("summary") or "")
+    description = _shorten(model.get("description") or "")
     card: Dict[str, Any] = {
         "slug": model.get("slug"),
         "display_name": model.get("display_name") or model.get("slug"),
         "vendor": (model.get("vendor") or {}).get("name") or (model.get("vendor") or {}).get("slug") or "",
         "input_modalities": list(model.get("input_modalities") or []),
         "output_modalities": list(model.get("output_modalities") or []),
-        "summary": _shorten(model.get("summary") or ""),
-        "description": _shorten(model.get("description") or ""),
+        "summary": summary,
+        "description": description,
         "released_at": model.get("released_at"),
         "provider_count": model.get("provider_count") or len(model.get("providers") or []),
         "pricing": _pricing_summary(model),
     }
+    if not summary and not description:
+        outputs = "/".join(str(m) for m in (model.get("output_modalities") or []))
+        # factual fallback so the ranking LLM still knows what the model does
+        card["capabilities"] = [
+            "model entry has no written summary; output modality: %s" % (outputs or "unspecified")
+        ]
     for key in ("context_length", "max_output_tokens", "supports_tool_calling",
                 "supports_reasoning", "supports_streaming", "recommended_coding_agents",
                 "supported_protocols"):

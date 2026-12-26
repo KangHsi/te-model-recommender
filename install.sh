@@ -164,7 +164,7 @@ if [ "$CLI_OK" = "1" ] && [ -x "$CLI" ]; then
     if verify_cli "$CLI"; then
         say "Verified: $CLI --help and catalog list work."
         count="$( cd "$REPO_DIR" && "$CLI" catalog list --json 2>/dev/null | "$VENV_PY" -c 'import json,sys; print(json.load(sys.stdin)["catalog_size"])' 2>/dev/null || true)"
-        [ -n "$count" ] && say "Bundled catalog: $count models."
+        [ -n "$count" ] && say "Bundled catalog: $count models (expect 47: text=19, image=7, video=14, audio=4, embedding=2, file=1)."
         RUN_CMD="cd \"$REPO_DIR\" && .venv/bin/te-model-recommend"
     else
         warn "the installed CLI did not respond correctly; falling back to python3 -m te_model_recommender"
@@ -202,6 +202,17 @@ Try it:
   $RUN_CMD recommend "生成一个 9:16 竖屏口播视频，30 秒，带配音" --top-k 3 --json
   $RUN_CMD catalog list
   $RUN_CMD catalog refresh      # update the catalog snapshot with the free te CLI commands
+
+Catalog updates:
+  - The bundled snapshot has 47 models (text=19, image=7, video=14, audio=4, embedding=2, file=1).
+  - Before each `recommend`, the tool checks TE for catalog updates with the free,
+    read-only `te model list` command (no TE account, API key or repo access needed),
+    refreshes the user cache (~/.cache/te-model-recommender/catalog.json) when the
+    catalog changed, and falls back to the current snapshot if `te` is missing,
+    offline or fails. Disable with --no-auto-update or RECOMMENDER_AUTO_UPDATE=0.
+  - Optional: install the public `te` CLI with
+      curl -fsSL https://dev.tokenease.ai/install.sh | sh
+    (it installs to ~/.local/bin; use --te-bin or TE_BIN to point at another path).
 
 Without installing anything you can also run it directly:
 

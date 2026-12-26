@@ -52,7 +52,7 @@ class CardsTest(CatalogTestCase):
 
     def test_card_is_compact(self):
         payload = json.dumps(build_cards(self.catalog.models), ensure_ascii=False)
-        # all 40 cards together should stay well under a megabyte
+        # all 47 cards together should stay well under a megabyte
         self.assertLess(len(payload), 900_000)
 
     def test_cards_cover_every_catalog_model(self):
@@ -63,12 +63,38 @@ class CardsTest(CatalogTestCase):
 
     def test_candidate_models_cover_all_output_modalities(self):
         total = 0
-        for domain in ("text", "image", "video", "audio", "embedding"):
+        expected = {"text": 19, "image": 7, "video": 14, "audio": 4, "embedding": 2, "file": 1}
+        for domain in ("text", "image", "video", "audio", "embedding", "file"):
             models = candidate_models(self.catalog, domain)
             total += len(models)
+            self.assertEqual(len(models), expected[domain], domain)
             for m in models:
                 self.assertIn(domain, m["output_modalities"])
-        self.assertEqual(total, 40)
+        self.assertEqual(total, 47)
+
+    def test_card_for_file_modality_and_null_summary_models(self):
+        for slug in ("bytedance/seed3d-3-0", "midjourney/midjourney", "minimax/minimax-h3",
+                     "minimax/minimax-h3-max", "az8/oxygen", "bytedance/seedream-5-0-pro",
+                     "bytedance/seedream-5-5"):
+            card = build_card(self.catalog.get(slug))
+            self.assertEqual(card["slug"], slug)
+            self.assertTrue(card["display_name"])
+            self.assertIn("summary", card)
+            self.assertIn("description", card)
+            self.assertIsInstance(card["summary"], str)
+            self.assertIsInstance(card["description"], str)
+            self.assertTrue(card["pricing"])
+            # JSON serialisable (null summaries never break the ranking payload)
+            json.dumps(card, ensure_ascii=False)
+
+    def test_file_modality_candidate_is_seed3d(self):
+        models = candidate_models(self.catalog, "file")
+        self.assertEqual([m["slug"] for m in models], ["bytedance/seed3d-3-0"])
+        card = build_card(models[0])
+        self.assertEqual(card["output_modalities"], ["file"])
+        self.assertEqual(card["input_modalities"], ["image"])
+        self.assertEqual(card["provider_count"], 1)
+        self.assertIn("formula", card["pricing"])
 
     def test_unknown_modality_returns_empty(self):
         self.assertEqual(candidate_models(self.catalog, "hologram"), [])

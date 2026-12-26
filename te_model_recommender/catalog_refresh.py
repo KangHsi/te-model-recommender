@@ -23,7 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from .catalog import DEFAULT_CATALOG_PATH
 
-DEFAULT_TE_BIN = os.environ.get("TE_BIN") or "/Users/kane/.local/bin/te"
+DEFAULT_TE_BIN = "/Users/kane/.local/bin/te"
 COMMAND_TIMEOUT = 60
 
 
@@ -32,8 +32,13 @@ class TeCliError(RuntimeError):
 
 
 def _resolve_te(te_bin: Optional[str]) -> str:
+    """Resolve the ``te`` executable: explicit flag > TE_BIN env > default dir > PATH."""
     if te_bin:
         return te_bin
+    env_bin = (os.environ.get("TE_BIN") or "").strip()
+    if env_bin:
+        # an explicit TE_BIN is honoured as-is (even if missing: fail deterministically)
+        return os.path.expanduser(env_bin)
     if os.path.exists(DEFAULT_TE_BIN):
         return DEFAULT_TE_BIN
     found = shutil.which("te")
@@ -286,12 +291,9 @@ def refresh_catalog(
     """Fetch the live catalog and write it to ``output`` (default bundled path)."""
     payload = fetch_catalog(te_bin=te_bin, timeout=timeout, workers=workers)
     dest = output or DEFAULT_CATALOG_PATH
-    os.makedirs(os.path.dirname(os.path.abspath(dest)), exist_ok=True)
-    tmp = dest + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, ensure_ascii=False, indent=1, sort_keys=True)
-        fh.write("\n")
-    os.replace(tmp, dest)
+    from .auto_update import write_json_atomic  # local import keeps modules acyclic
+
+    write_json_atomic(dest, payload)
     payload = dict(payload)
     payload["_output"] = dest
     payload["_size_bytes"] = os.path.getsize(dest)

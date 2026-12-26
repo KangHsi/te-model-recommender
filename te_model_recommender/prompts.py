@@ -12,9 +12,12 @@ image is a text task with image input, converting text to speech is audio).
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List
+from typing import Any, Dict, Iterable, List, Optional
 
-OUTPUT_MODALITIES = ("text", "image", "video", "audio", "embedding")
+# Modalities the catalog is known to contain.  The prompt lists these plus any
+# extra modality present in the loaded catalog, and pipeline validation accepts
+# any modality that actually exists in the catalog snapshot.
+OUTPUT_MODALITIES = ("text", "image", "video", "audio", "embedding", "file")
 
 INTENT_SYSTEM_PROMPT = """\
 You are an intent analyst for a model-recommendation service. Given a user \
@@ -23,8 +26,8 @@ extract structured constraints. Reply with ONLY a JSON object, no prose.
 
 JSON schema:
 {
-  "output_modality": "text" | "image" | "video" | "audio" | "embedding",
-  "task": "short snake_case task name, e.g. coding, agent, reasoning, multimodal_understanding, translation, writing, general, text2image, image2image, image_super_resolution, text2video, image2video, first_last_frame, reference2video, videoedit, videoextend, tts, voice_clone, embedding",
+  "output_modality": "text" | "image" | "video" | "audio" | "embedding" | "file",
+  "task": "short snake_case task name, e.g. coding, agent, reasoning, multimodal_understanding, translation, writing, general, text2image, image2image, image_super_resolution, text2video, image2video, first_last_frame, reference2video, videoedit, videoextend, tts, voice_clone, embedding, image2three_d, three_d_generation",
   "constraints": {
     "duration_seconds": number|null,
     "resolution": "string|null, e.g. 720p, 1080p, 4k, 1K, 2K",
@@ -52,6 +55,8 @@ Rules:
 - output_modality is the modality of the EXPECTED OUTPUT, not the input.
 - Hard negatives: "write a video script / storyboard / poster copy / slogan / ad copy" -> output_modality "text". "Analyze this image / read this PDF / summarize this document" -> "text" with input_media ["image"] and/or file/document needs. "Convert this text to speech / voiceover / TTS" -> "audio". "Embed / vector / semantic search / RAG / index" -> "embedding".
 - A request to generate a video, image, or speech (e.g. "generate a 9:16 30s talking-head video with voiceover") -> "video" (needs_audio true), "image", or "audio" accordingly. Mentioning "voiceover" inside a video request does not make it a TTS task.
+- output_modality "file": generating a downloadable 3D asset/file (3D model, mesh, 3D scene, glb/obj/usdz export, "generate a 3D model from this image / text") -> "file" (e.g. task "three_d_generation"). A request to merely describe, script or critique a 3D model is still "text".
+- Use only the output modality values listed in the schema (plus any extra modality listed for this catalog below).
 - Only set constraints that the prompt actually states. Use null / false / [] when absent.
 - input_media lists the media the user will supply (reference image, first/last frame, reference video, reference audio, uploaded image), if any.
 - Preferences: map words like cheap/cost-effective -> cost "cheap"; fast/low-latency -> speed "fast"; best/flagship/high-quality -> quality "max".
@@ -80,10 +85,21 @@ Rules:
 - Reasons should be concise and natural, not a list of every field; mention the constraints that matter for this prompt."""
 
 
-def build_intent_messages(prompt: str) -> List[Dict[str, str]]:
-    """Messages for the intent-extraction call."""
+def build_intent_messages(prompt: str, modalities: Optional[Iterable[str]] = None) -> List[Dict[str, str]]:
+    """Messages for the intent-extraction call.
+
+    ``modalities`` overrides the allowed output modalities (the catalog passes
+    the modalities actually present in the snapshot); when omitted the static
+    ``OUTPUT_MODALITIES`` list is used.
+    """
+    system = INTENT_SYSTEM_PROMPT
+    if modalities is not None:
+        allowed = [str(m) for m in modalities]
+        if allowed and set(allowed) != set(OUTPUT_MODALITIES):
+            system += ("\n- This catalog currently supports these output modalities: "
+                       + ", ".join('"%s"' % m for m in allowed) + ".")
     return [
-        {"role": "system", "content": INTENT_SYSTEM_PROMPT},
+        {"role": "system", "content": system},
         {"role": "user", "content": "User prompt:\n%s" % prompt},
     ]
 

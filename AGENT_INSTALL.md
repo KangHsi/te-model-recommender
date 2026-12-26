@@ -22,6 +22,11 @@
    - 如果 shell 不支持直接执行，可用 `sh install.sh`；也可以不安装，直接在仓库目录用 `python3 -m te_model_recommender` 运行。
    - 如果 `pip install -e .` 因网络失败，告诉我错误并建议重试或改用 `python3 -m te_model_recommender` 免安装方式。
 
+3b. （可选）安装 TokenEase `te` CLI
+   - `te model list` / `te model inspect` 是免费只读命令，不需要 TE 账号、API key 或任何仓库权限。
+   - 运行 `command -v te`（或检查 `~/.local/bin/te`、环境变量 TE_BIN）。如果已有 `te`：记下路径，自动目录更新可用。
+   - 如果没有：可以运行公开安装命令 `curl -fsSL https://dev.tokenease.ai/install.sh | sh`（默认安装到 `~/.local/bin`，包含 `te` 命令）；如果安装失败或我不想装，也完全可以——`recommend` 会在没有 `te` 时自动跳过目录更新、继续使用内置快照，不影响使用。
+
 4. 配置我自己的 LLM（OpenAI-compatible 端点）
    - 先检查我当前 shell 是否已设置：RECOMMENDER_LLM_API_KEY / RECOMMENDER_LLM_BASE_URL / RECOMMENDER_LLM_MODEL / RECOMMENDER_LLM_REASONING_EFFORT（或 OPENAI_API_KEY / OPENAI_BASE_URL / OPENAI_MODEL / OPENAI_REASONING_EFFORT）。
      只检查是否存在，不要把 key 的值打印出来、写入文件或提交到 git。
@@ -35,19 +40,20 @@
    - 如果我暂时不想用真实 LLM，可以跳过真实验证并告诉我如何手动运行。
 
 5. 验收
-   - 运行：`.venv/bin/te-model-recommend catalog list --json` 确认 catalog_size 为 40（text 19 / video 11 / image 4 / audio 4 / embedding 2）。
+   - 运行：`.venv/bin/te-model-recommend catalog list --json` 确认 catalog_size 为 47（text 19 / image 7 / video 14 / audio 4 / embedding 2 / file 1）。注意 `catalog list` 是只读的，显示当前生效快照（用户缓存优先，否则内置快照），不会触发联网更新检查。
    - 运行一次示例（使用我配置的 LLM）：
        .venv/bin/te-model-recommend recommend "写一段 Python 代码，帮我 debug 这个报错" --top-k 3 --json
-     把返回的各条 slug、score、reason 摘要（前 3 条即可）和是否成功告诉我。
+     把返回的各条 slug、score、reason 摘要（前 3 条即可）、catalog_update 的简短状态（updated / up_to_date / disabled / te_unavailable 等）和是否成功告诉我。
+   - 说明：每次 `recommend` 默认会先用本机 `te` CLI 的免费只读 `te model list` 检查 TE 目录是否有更新（fail-open：`te` 缺失、超时或离线时自动跳过，推荐不受影响）；发现变化时用 `te model inspect` 刷新并写入用户缓存 `~/.cache/te-model-recommender/catalog.json`（遵循 XDG_CACHE_HOME，可用 TE_MODEL_RECOMMENDER_CACHE_DIR 覆盖）。可用 `--no-auto-update` 或 `RECOMMENDER_AUTO_UPDATE=0` 关闭；显式 `--catalog PATH` 时默认跳过。如果 stderr 出现 `note:` 提示是正常现象，不要当成失败。
    - 如果报 `No LLM API key configured`，说明 key 没有在当前会话生效，请提醒我并给出需要设置的变量名。
    - 如果报 HTTP 错误或超时，把错误信息原样告诉我，并检查 base URL / model / key 是否正确。
 
 6. 汇报
-   - 告诉我：仓库路径、使用的命令前缀（`.venv/bin/te-model-recommend` 或 `python3 -m te_model_recommender`）、catalog 模型数、示例推荐的前 3 条结果、以及用法：
-       recommend "<prompt>" [--top-k 3] [--json]
+   - 告诉我：仓库路径、使用的命令前缀（`.venv/bin/te-model-recommend` 或 `python3 -m te_model_recommender`）、catalog 模型数（47）、是否检测到 `te` 与目录是否已更新、示例推荐的前 3 条结果、以及用法：
+       recommend "<prompt>" [--top-k 3] [--json] [--no-auto-update]
        catalog list [--json]
        catalog refresh
-   - 提醒我：`recommend` 会把 prompt 发给我配置的 LLM 端点；不要发送机密内容；`catalog refresh` 只用本机 `te` CLI 的免费只读命令。
+   - 提醒我：`recommend` 会把 prompt 发给我配置的 LLM 端点；不要发送机密内容；目录检查与 `catalog refresh` 只用本机 `te` CLI 的免费只读命令，不需要 TE 账号或 API key。
 ```
 
 ---
@@ -60,8 +66,8 @@
 - [ ] 仓库存在且包含 `pyproject.toml` 与 `te_model_recommender/`
 - [ ] `install.sh` 执行成功（退出码 0）；或已确认 `python3 -m te_model_recommender` 可直接运行
 - [ ] `.venv/bin/te-model-recommend --help`（或 `python3 -m te_model_recommender --help`）正常输出
-- [ ] `catalog list --json` 的 `catalog_size` 为 40，五模态计数为 `text=19, video=11, image=4, audio=4, embedding=2`
-- [ ] `recommend "..." --top-k 3 --json` 返回 1–3 条 `recommendations`，每条含 `rank / slug / display_name / vendor / output_modalities / score / reason`，且 `score` 在 0–10 之间、按降序排列
+- [ ] `catalog list --json` 的 `catalog_size` 为 47，六模态计数为 `text=19, image=7, video=14, audio=4, embedding=2, file=1`
+- [ ] `recommend "..." --top-k 3 --json` 返回 1–3 条 `recommendations`，每条含 `rank / slug / display_name / vendor / output_modalities / score / reason`，且 `score` 在 0–10 之间、按降序排列；`catalog_update` 字段存在且 `reason` 合理（`up_to_date` / `updated` / `disabled` / `explicit_catalog` / `te_unavailable` / `live_check_failed` / `refresh_failed` 之一）
 - [ ] 输出中不出现 API key 的明文
 
 ## 常见问题
@@ -81,8 +87,14 @@
 **Q: 想调整模型推理强度？**
 设置 `RECOMMENDER_LLM_REASONING_EFFORT=low|medium|high`，或逐次传 `--llm-reasoning-effort high`（会以 OpenAI-compatible 的 `reasoning_effort` 字段发送；不设置时不发送该字段）。
 
+**Q: 为什么每次 `recommend` 前会多一次联网检查？**
+默认开启的自动更新检查：用本机 `te` CLI 的免费只读 `te model list` 比较目录快照，发现变化时自动 refresh 并写入用户缓存（`~/.cache/te-model-recommender/catalog.json`，遵循 XDG_CACHE_HOME，可用 `TE_MODEL_RECOMMENDER_CACHE_DIR` 覆盖）。它不需要 TE 账号、API key 或任何仓库权限，只读模型目录、不发送你的 prompt、不读取密钥。`te` 缺失/超时/离线时自动跳过（fail-open），推荐照常进行。用 `--no-auto-update` 或 `RECOMMENDER_AUTO_UPDATE=0` 可关闭；显式 `--catalog PATH` 时默认跳过。
+
+**Q: 没有 `te` CLI 怎么办？**
+自动更新会跳过（stderr 一句提示），`catalog list` 和 `recommend` 仍使用内置的 47 模型快照正常工作。想要目录更新可以安装公开的 `te` CLI：`curl -fsSL https://dev.tokenease.ai/install.sh | sh`；或用 `--te-bin /path/to/te` / `TE_BIN` 指定路径。也可以在有 `te` 的机器上 `catalog refresh --output ~/.cache/te-model-recommender/catalog.json` 后把文件拷到缓存路径。
+
 **Q: `catalog refresh` 报找不到 `te`？**
-刷新目录快照需要本机安装 TokenEase CLI（`te`）。用 `--te-bin /path/to/te` 或环境变量 `TE_BIN` 指定路径。`catalog list` 和 `recommend` 不依赖 `te`，只读内置快照。
+刷新目录快照需要本机安装 TokenEase CLI（`te`）。用 `--te-bin /path/to/te` 或环境变量 `TE_BIN` 指定路径。`catalog list` 和 `recommend` 不依赖 `te` 也能用——只读当前快照（内置 47 模型或用户缓存）。
 
 **Q: `git clone` 失败？**
 检查网络或代理；也可以手动下载仓库 zip 解压后，在目录里直接运行 `sh install.sh` 或 `python3 -m te_model_recommender`。

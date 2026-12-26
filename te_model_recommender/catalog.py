@@ -16,7 +16,10 @@ import os
 import re
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-OUTPUT_DOMAINS = ("text", "image", "video", "audio", "embedding")
+# Display order for the well-known output modalities.  The catalog is not
+# limited to these: any other output modality present in the snapshot (for
+# example ``file`` for 3D model generation) is appended dynamically, sorted.
+OUTPUT_DOMAINS = ("text", "image", "video", "audio", "embedding", "file")
 
 _DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 DEFAULT_CATALOG_PATH = os.path.join(_DATA_DIR, "catalog.json")
@@ -70,16 +73,22 @@ class Catalog:
     def models_by_output(self, modality: str) -> List[Dict[str, Any]]:
         return [m for m in self.models if modality in (m.get("output_modalities") or [])]
 
-    def output_counts(self) -> Dict[str, int]:
-        counts = {d: 0 for d in OUTPUT_DOMAINS}
-        other: Dict[str, int] = {}
+    def output_modalities(self) -> List[str]:
+        """Output modalities actually present in this catalog, in display order."""
+        present = set()
         for m in self.models:
             for mod in m.get("output_modalities") or []:
-                if mod in counts:
-                    counts[mod] += 1
-                else:
-                    other[mod] = other.get(mod, 0) + 1
-        counts.update(other)
+                if mod:
+                    present.add(str(mod))
+        ordered = [d for d in OUTPUT_DOMAINS if d in present]
+        ordered.extend(sorted(present - set(ordered)))
+        return ordered
+
+    def output_counts(self) -> Dict[str, int]:
+        counts = {d: 0 for d in self.output_modalities()}
+        for m in self.models:
+            for mod in m.get("output_modalities") or []:
+                counts[mod] = counts.get(mod, 0) + 1
         return counts
 
     def stats(self) -> Dict[str, Any]:

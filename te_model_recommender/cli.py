@@ -18,6 +18,12 @@ import sys
 from typing import Any, Dict, List, Optional
 
 from . import __version__
+from .auto_update import (
+    auto_update_catalog,
+    format_status_hint,
+    load_catalog_with_source,
+    resolve_auto_update,
+)
 from .catalog import OUTPUT_DOMAINS, load_catalog
 from .catalog_refresh import TeCliError, refresh_catalog
 from .llm_client import ChatClient, LLMConfig, LLMConfigurationError, LLMConfigValueError, LLMError
@@ -53,6 +59,27 @@ def _fmt_intent(intent: Dict[str, Any]) -> str:
     return " ".join(parts)
 
 
+def _fmt_catalog_status(result: Dict[str, Any]) -> str:
+    """One-line catalog status for the human output."""
+    status = result.get("catalog_update") or {}
+    source = status.get("source") or "bundled"
+    if status.get("reason") == "updated":
+        added = len(status.get("added") or [])
+        return "Catalog: %d models (source=%s; updated from TE, %d new models)" % (
+            result["catalog_size"], source, added)
+    if status.get("reason") == "up_to_date":
+        return "Catalog: %d models (source=%s; up to date with TE)" % (result["catalog_size"], source)
+    if status.get("reason") == "disabled":
+        return "Catalog: %d models (source=%s; auto-update disabled)" % (result["catalog_size"], source)
+    if status.get("reason") == "explicit_catalog":
+        return "Catalog: %d models (source=%s; custom catalog, auto-update skipped)" % (
+            result["catalog_size"], source)
+    if status.get("reason") in ("te_unavailable", "live_check_failed", "refresh_failed"):
+        return "Catalog: %d models (source=%s; TE update check unavailable)" % (
+            result["catalog_size"], source)
+    return "Catalog: %d models (source=%s)" % (result["catalog_size"], source)
+
+
 def _print_human_recommend(result: Dict[str, Any]) -> None:
     intent = result.get("intent") or {}
     print("Prompt: %s" % result["prompt"])
@@ -62,7 +89,11 @@ def _print_human_recommend(result: Dict[str, Any]) -> None:
     if llm_info.get("reasoning_effort"):
         llm_line += " (reasoning_effort=%s)" % llm_info["reasoning_effort"]
     print(llm_line)
-    print("Catalog: %d models" % result["catalog_size"])
+    print(_fmt_catalog_status(result))
+    status = result.get("catalog_update") or {}
+    hint = format_status_hint(status)
+    if hint and status.get("reason") in ("updated", "te_unavailable", "live_check_failed", "refresh_failed"):
+        print("Hint: %s" % hint)
     for note in result.get("notes") or []:
         print("Note: %s" % note)
     print()
@@ -75,16 +106,17 @@ def _print_human_recommend(result: Dict[str, Any]) -> None:
 
 def _print_human_catalog(catalog: Any) -> None:
     stats = catalog.stats()
-    print("Catalog: %d models (complete=%s, generated_at=%s)" % (
-        stats["catalog_size"], stats["complete"], stats["generated_at"]))
+    print("Catalog: %d models (complete=%s, generated_at=%s, source=%s)" % (
+        stats["catalog_size"], stats["complete"], stats["generated_at"], catalog.source))
+    counts = stats["output_modalities"]
     print("Output modalities: %s" % ", ".join(
-        "%s=%d" % (k, stats["output_modalities"].get(k, 0)) for k in OUTPUT_DOMAINS))
+        "%s=%d" % (k, v) for k, v in counts.items()))
     if stats.get("failed_inspects"):
         print("WARNING: %d model inspect(s) failed:" % len(stats["failed_inspects"]))
         for f in stats["failed_inspects"]:
             print("  - %s: %s" % (f.get("slug"), f.get("error")))
     print()
-    for domain in OUTPUT_DOMAINS:
+    for domain in catalog.output_modalities():
         models = catalog.models_by_output(domain)
         if not models:
             continue
@@ -96,7 +128,11 @@ def _print_human_catalog(catalog: Any) -> None:
 
 
 def _cmd_recommend(args: argparse.Namespace) -> int:
-    catalog = load_catalog(args.catalog)
+    try:
+        catalog, source = load_catalog_with_source(args.catalog)
+    except (OSError, ValueError) as exc:
+        print("error: could not load catalog: %s" % exc, file=sys.stderr)
+        return 2
     prompt = " ".join(args.prompt).strip()
     if not prompt:
         print("error: prompt is empty", file=sys.stderr)
@@ -112,6 +148,16 @@ def _cmd_recommend(args: argparse.Namespace) -> int:
     except LLMConfigValueError as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2
+    # Before recommending: check TE (free, read-only) and refresh the user
+    # cache when the catalog changed.  Fail-open, never blocks recommend.
+    auto_enabled = resolve_auto_update(args.auto_update)
+    catalog, update_status = auto_update_catalog(
+        catalog, source, enabled=auto_enabled, te_bin=args.te_bin,
+        check_timeout=args.auto_update_timeout)
+    hint = format_status_hint(update_status)
+    if hint:
+        # short, non-secret hint on stderr; never blocks the recommendation
+        print("note: %s" % hint, file=sys.stderr)
     client = ChatClient(config)
     try:
         result = recommend_llm(prompt, catalog, client, top_k=args.top_k)
@@ -121,6 +167,7 @@ def _cmd_recommend(args: argparse.Namespace) -> int:
     except (LLMError, PipelineError) as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 1
+    result["catalog_update"] = update_status
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
     else:
@@ -129,7 +176,14 @@ def _cmd_recommend(args: argparse.Namespace) -> int:
 
 
 def _cmd_catalog_list(args: argparse.Namespace) -> int:
-    catalog = load_catalog(args.catalog)
+    # ``catalog list`` is a read-only view of the snapshot currently in effect
+    # (user cache if present, else bundled).  It never triggers a TE update;
+    # use ``recommend`` (auto-update) or ``catalog refresh`` for that.
+    try:
+        catalog, source = load_catalog_with_source(args.catalog)
+    except (OSError, ValueError) as exc:
+        print("error: could not load catalog: %s" % exc, file=sys.stderr)
+        return 2
     stats = catalog.stats()
     if args.json:
         models = []
@@ -148,6 +202,7 @@ def _cmd_catalog_list(args: argparse.Namespace) -> int:
             "generated_at": stats["generated_at"],
             "complete": stats["complete"],
             "output_modalities": stats["output_modalities"],
+            "catalog_source": source,
             "models": models,
         }
         print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
@@ -162,10 +217,12 @@ def _cmd_catalog_refresh(args: argparse.Namespace) -> int:
     except TeCliError as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 1
-    counts: Dict[str, int] = {d: 0 for d in OUTPUT_DOMAINS}
+    counts: Dict[str, int] = {}
     for m in payload["models"]:
         for mod in m.get("output_modalities") or []:
             counts[mod] = counts.get(mod, 0) + 1
+    ordered_counts = {d: counts.get(d, 0) for d in list(OUTPUT_DOMAINS) + sorted(set(counts) - set(OUTPUT_DOMAINS))}
+    counts = ordered_counts
     summary = {
         "output": payload["_output"],
         "size_bytes": payload["_size_bytes"],
@@ -181,7 +238,7 @@ def _cmd_catalog_refresh(args: argparse.Namespace) -> int:
     else:
         print("Refreshed catalog -> %s (%.0f KB)" % (summary["output"], summary["size_bytes"] / 1024.0))
         print("Models: %d / total %d, complete=%s" % (summary["count"], summary["total"], summary["complete"]))
-        print("Output modalities: %s" % ", ".join("%s=%d" % (k, counts.get(k, 0)) for k in OUTPUT_DOMAINS))
+        print("Output modalities: %s" % ", ".join("%s=%d" % (k, v) for k, v in counts.items()))
         if summary["failed_inspects"]:
             print("WARNING: incomplete snapshot; failed inspects:")
             for f in summary["failed_inspects"]:
@@ -235,10 +292,27 @@ def build_parser() -> argparse.ArgumentParser:
     p_rec.add_argument("prompt", nargs="+", help="user prompt (Chinese or English)")
     p_rec.add_argument("--top-k", type=int, default=3, help="number of recommendations (1-10, default 3)")
     p_rec.add_argument("--json", action="store_true", help="emit structured JSON")
+    p_rec.add_argument(
+        "--auto-update", dest="auto_update", action="store_true", default=None,
+        help="check TE for catalog updates before recommending and refresh the user cache "
+             "when changed (default: on; env RECOMMENDER_AUTO_UPDATE=0/1)",
+    )
+    p_rec.add_argument(
+        "--no-auto-update", dest="auto_update", action="store_false",
+        help="skip the TE catalog update check before recommending",
+    )
+    p_rec.add_argument(
+        "--auto-update-timeout", type=int, default=15, metavar="SECONDS",
+        help="timeout for the lightweight `te model list` update check (default 15)",
+    )
+    p_rec.add_argument(
+        "--te-bin", default=None,
+        help="path to the te CLI binary (default: env TE_BIN, then default install path, then PATH)",
+    )
     _add_llm_arguments(p_rec)
     p_rec.set_defaults(func=_cmd_recommend)
 
-    p_cat = sub.add_parser("catalog", help="inspect or refresh the bundled catalog")
+    p_cat = sub.add_parser("catalog", help="inspect or refresh the catalog snapshot")
     cat_sub = p_cat.add_subparsers(dest="catalog_command")
 
     p_list = cat_sub.add_parser("list", help="list all catalog models by output modality")

@@ -1,8 +1,8 @@
 {
  "complete": true,
- "count": 40,
+ "count": 47,
  "failed_inspects": [],
- "generated_at": "2026-12-24T07:03:55+00:00",
+ "generated_at": "2026-12-26T07:42:18+00:00",
  "models": [
   {
    "description": "",
@@ -10,6 +10,265 @@
    "generation": {
     "op_task_types": {
      "first_last_frame": {
+      "constraints": [
+       {
+        "allow": {
+         "prompt": {
+          "cnt": {
+           "gte": 1,
+           "lte": 25000
+          }
+         }
+        },
+        "message": "prompt must contain 1 to 25000 characters",
+        "when": null
+       },
+       {
+        "disallow": {
+         "audio_urls": {
+          "exists": true
+         },
+         "file_url": {
+          "exists": true
+         },
+         "fps": {
+          "exists": true
+         },
+         "image_url": {
+          "exists": true
+         },
+         "image_urls": {
+          "exists": true
+         },
+         "link_url": {
+          "exists": true
+         },
+         "media": {
+          "exists": true
+         },
+         "output_format": {
+          "exists": true
+         },
+         "reference_task_type": {
+          "exists": true
+         },
+         "video_url": {
+          "exists": true
+         },
+         "video_urls": {
+          "exists": true
+         }
+        },
+        "message": "media or mode parameter is unavailable for this operation",
+        "when": null
+       },
+       {
+        "disallow": {
+         "prompt_extend": {
+          "exists": true
+         },
+         "seed": {
+          "exists": true
+         }
+        },
+        "message": "HappyWan does not accept prompt_extend or seed",
+        "when": null
+       },
+       {
+        "allow": {
+         "first_frame_url": {
+          "cnt": {
+           "gte": 1
+          }
+         },
+         "last_frame_url": {
+          "cnt": {
+           "gte": 1
+          }
+         }
+        },
+        "message": "media URLs cannot be empty",
+        "when": null
+       },
+       {
+        "disallow": {
+         "duration": {
+          "exists": true
+         }
+        },
+        "message": "provide at least one media input for this operation",
+        "when": {
+         "first_frame_url": {
+          "exists": false
+         },
+         "last_frame_url": {
+          "exists": false
+         }
+        }
+       },
+       {
+        "check": {
+         "allowed": [
+          "image"
+         ],
+         "attribute": "media_type",
+         "id": "first_frame_url_media_type_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "first_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "jpeg",
+          "png",
+          "bmp",
+          "webp",
+          "heic",
+          "heif",
+          "tiff",
+          "gif"
+         ],
+         "attribute": "format",
+         "id": "first_frame_url_format_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "first_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "first_frame_url_size_bytes_resource_number",
+         "kind": "resource_number",
+         "max": 30000000,
+         "min": 1,
+         "mode": "enforce",
+         "param": "first_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "first_frame_url_width_resource_number",
+         "kind": "resource_number",
+         "max": 8000,
+         "min": 240,
+         "mode": "enforce",
+         "param": "first_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "first_frame_url_height_resource_number",
+         "kind": "resource_number",
+         "max": 8000,
+         "min": 240,
+         "mode": "enforce",
+         "param": "first_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "first_frame_url_aspect_ratio_resource_number",
+         "kind": "resource_number",
+         "max": 8,
+         "min": 0.125,
+         "mode": "enforce",
+         "param": "first_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "image"
+         ],
+         "attribute": "media_type",
+         "id": "last_frame_url_media_type_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "last_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "jpeg",
+          "png",
+          "bmp",
+          "webp",
+          "heic",
+          "heif",
+          "tiff",
+          "gif"
+         ],
+         "attribute": "format",
+         "id": "last_frame_url_format_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "last_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "last_frame_url_size_bytes_resource_number",
+         "kind": "resource_number",
+         "max": 30000000,
+         "min": 1,
+         "mode": "enforce",
+         "param": "last_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "last_frame_url_width_resource_number",
+         "kind": "resource_number",
+         "max": 8000,
+         "min": 240,
+         "mode": "enforce",
+         "param": "last_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "last_frame_url_height_resource_number",
+         "kind": "resource_number",
+         "max": 8000,
+         "min": 240,
+         "mode": "enforce",
+         "param": "last_frame_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "last_frame_url_aspect_ratio_resource_number",
+         "kind": "resource_number",
+         "max": 8,
+         "min": 0.125,
+         "mode": "enforce",
+         "param": "last_frame_url"
+        },
+        "when": null
+       }
+      ],
       "output": [
        {
         "max_cnt": 1,
@@ -140,6 +399,166 @@
       ]
      },
      "image2video": {
+      "constraints": [
+       {
+        "allow": {
+         "prompt": {
+          "cnt": {
+           "gte": 1,
+           "lte": 25000
+          }
+         }
+        },
+        "message": "prompt must contain 1 to 25000 characters",
+        "when": null
+       },
+       {
+        "disallow": {
+         "audio_urls": {
+          "exists": true
+         },
+         "file_url": {
+          "exists": true
+         },
+         "first_frame_url": {
+          "exists": true
+         },
+         "fps": {
+          "exists": true
+         },
+         "image_urls": {
+          "exists": true
+         },
+         "last_frame_url": {
+          "exists": true
+         },
+         "link_url": {
+          "exists": true
+         },
+         "media": {
+          "exists": true
+         },
+         "output_format": {
+          "exists": true
+         },
+         "reference_task_type": {
+          "exists": true
+         },
+         "video_url": {
+          "exists": true
+         },
+         "video_urls": {
+          "exists": true
+         }
+        },
+        "message": "media or mode parameter is unavailable for this operation",
+        "when": null
+       },
+       {
+        "disallow": {
+         "prompt_extend": {
+          "exists": true
+         },
+         "seed": {
+          "exists": true
+         }
+        },
+        "message": "HappyWan does not accept prompt_extend or seed",
+        "when": null
+       },
+       {
+        "allow": {
+         "image_url": {
+          "cnt": {
+           "gte": 1
+          }
+         }
+        },
+        "message": "media URLs cannot be empty",
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "image"
+         ],
+         "attribute": "media_type",
+         "id": "image_url_media_type_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "image_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "jpeg",
+          "png",
+          "bmp",
+          "webp",
+          "heic",
+          "heif",
+          "tiff",
+          "gif"
+         ],
+         "attribute": "format",
+         "id": "image_url_format_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "image_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "image_url_size_bytes_resource_number",
+         "kind": "resource_number",
+         "max": 30000000,
+         "min": 1,
+         "mode": "enforce",
+         "param": "image_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "image_url_width_resource_number",
+         "kind": "resource_number",
+         "max": 8000,
+         "min": 240,
+         "mode": "enforce",
+         "param": "image_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "image_url_height_resource_number",
+         "kind": "resource_number",
+         "max": 8000,
+         "min": 240,
+         "mode": "enforce",
+         "param": "image_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "image_url_aspect_ratio_resource_number",
+         "kind": "resource_number",
+         "max": 8,
+         "min": 0.125,
+         "mode": "enforce",
+         "param": "image_url"
+        },
+        "when": null
+       }
+      ],
       "output": [
        {
         "max_cnt": 1,
@@ -264,6 +683,340 @@
       ]
      },
      "reference2video": {
+      "constraints": [
+       {
+        "allow": {
+         "prompt": {
+          "cnt": {
+           "gte": 1,
+           "lte": 25000
+          }
+         }
+        },
+        "message": "prompt must contain 1 to 25000 characters",
+        "when": null
+       },
+       {
+        "disallow": {
+         "file_url": {
+          "exists": true
+         },
+         "first_frame_url": {
+          "exists": true
+         },
+         "fps": {
+          "exists": true
+         },
+         "image_url": {
+          "exists": true
+         },
+         "last_frame_url": {
+          "exists": true
+         },
+         "link_url": {
+          "exists": true
+         },
+         "media": {
+          "exists": true
+         },
+         "output_format": {
+          "exists": true
+         },
+         "reference_task_type": {
+          "exists": true
+         },
+         "video_url": {
+          "exists": true
+         }
+        },
+        "message": "media or mode parameter is unavailable for this operation",
+        "when": null
+       },
+       {
+        "disallow": {
+         "prompt_extend": {
+          "exists": true
+         },
+         "seed": {
+          "exists": true
+         }
+        },
+        "message": "HappyWan does not accept prompt_extend or seed",
+        "when": null
+       },
+       {
+        "disallow": {
+         "duration": {
+          "exists": true
+         }
+        },
+        "message": "provide at least one media input for this operation",
+        "when": {
+         "audio_urls": {
+          "exists": false
+         },
+         "image_urls": {
+          "exists": false
+         },
+         "video_urls": {
+          "exists": false
+         }
+        }
+       },
+       {
+        "check": {
+         "allowed": [
+          "image"
+         ],
+         "attribute": "media_type",
+         "id": "image_urls_media_type_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "jpeg",
+          "png",
+          "bmp",
+          "webp",
+          "heic",
+          "heif",
+          "tiff",
+          "gif"
+         ],
+         "attribute": "format",
+         "id": "image_urls_format_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "image_urls_size_bytes_resource_number",
+         "kind": "resource_number",
+         "max": 30000000,
+         "min": 1,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "image_urls_width_resource_number",
+         "kind": "resource_number",
+         "max": 8000,
+         "min": 240,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "image_urls_height_resource_number",
+         "kind": "resource_number",
+         "max": 8000,
+         "min": 240,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "image_urls_aspect_ratio_resource_number",
+         "kind": "resource_number",
+         "max": 8,
+         "min": 0.125,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "video"
+         ],
+         "attribute": "media_type",
+         "id": "video_urls_media_type_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "video_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "mp4",
+          "mov"
+         ],
+         "attribute": "format",
+         "id": "video_urls_format_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "video_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "video_urls_size_bytes_resource_number",
+         "kind": "resource_number",
+         "max": 200000000,
+         "min": 1,
+         "mode": "enforce",
+         "param": "video_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "video_urls_width_resource_number",
+         "kind": "resource_number",
+         "max": 4096,
+         "min": 240,
+         "mode": "enforce",
+         "param": "video_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "video_urls_height_resource_number",
+         "kind": "resource_number",
+         "max": 4096,
+         "min": 240,
+         "mode": "enforce",
+         "param": "video_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "video_urls_aspect_ratio_resource_number",
+         "kind": "resource_number",
+         "max": 8,
+         "min": 0.125,
+         "mode": "enforce",
+         "param": "video_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "frame_rate",
+         "id": "video_urls_frame_rate_resource_number",
+         "kind": "resource_number",
+         "max": 60,
+         "min": 24,
+         "mode": "enforce",
+         "param": "video_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "duration_seconds",
+         "id": "video_urls_duration_seconds_resource_number",
+         "kind": "resource_number",
+         "max": 45,
+         "min": 2,
+         "mode": "enforce",
+         "param": "video_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "duration_seconds",
+         "id": "video_urls_duration_seconds_resource_sum",
+         "kind": "resource_sum",
+         "max": 45,
+         "mode": "enforce",
+         "param": "video_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "audio"
+         ],
+         "attribute": "media_type",
+         "id": "audio_urls_media_type_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "audio_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "wav",
+          "mp3"
+         ],
+         "attribute": "format",
+         "id": "audio_urls_format_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "audio_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "audio_urls_size_bytes_resource_number",
+         "kind": "resource_number",
+         "max": 15000000,
+         "min": 1,
+         "mode": "enforce",
+         "param": "audio_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "duration_seconds",
+         "id": "audio_urls_duration_seconds_resource_number",
+         "kind": "resource_number",
+         "max": 45,
+         "min": 2,
+         "mode": "enforce",
+         "param": "audio_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "duration_seconds",
+         "id": "audio_urls_duration_seconds_resource_sum",
+         "kind": "resource_sum",
+         "max": 45,
+         "mode": "enforce",
+         "param": "audio_urls"
+        },
+        "when": null
+       }
+      ],
       "output": [
        {
         "max_cnt": 1,
@@ -406,6 +1159,77 @@
       ]
      },
      "text2video": {
+      "constraints": [
+       {
+        "allow": {
+         "prompt": {
+          "cnt": {
+           "gte": 1,
+           "lte": 25000
+          }
+         }
+        },
+        "message": "prompt must contain 1 to 25000 characters",
+        "when": null
+       },
+       {
+        "disallow": {
+         "audio_urls": {
+          "exists": true
+         },
+         "file_url": {
+          "exists": true
+         },
+         "first_frame_url": {
+          "exists": true
+         },
+         "fps": {
+          "exists": true
+         },
+         "image_url": {
+          "exists": true
+         },
+         "image_urls": {
+          "exists": true
+         },
+         "last_frame_url": {
+          "exists": true
+         },
+         "link_url": {
+          "exists": true
+         },
+         "media": {
+          "exists": true
+         },
+         "output_format": {
+          "exists": true
+         },
+         "reference_task_type": {
+          "exists": true
+         },
+         "video_url": {
+          "exists": true
+         },
+         "video_urls": {
+          "exists": true
+         }
+        },
+        "message": "media or mode parameter is unavailable for this operation",
+        "when": null
+       },
+       {
+        "disallow": {
+         "prompt_extend": {
+          "exists": true
+         },
+         "seed": {
+          "exists": true
+         }
+        },
+        "message": "HappyWan does not accept prompt_extend or seed",
+        "when": null
+       }
+      ],
       "output": [
        {
         "max_cnt": 1,
@@ -524,6 +1348,321 @@
       ]
      },
      "videoedit": {
+      "constraints": [
+       {
+        "allow": {
+         "prompt": {
+          "cnt": {
+           "gte": 1,
+           "lte": 25000
+          }
+         }
+        },
+        "message": "prompt must contain 1 to 25000 characters",
+        "when": null
+       },
+       {
+        "disallow": {
+         "file_url": {
+          "exists": true
+         },
+         "first_frame_url": {
+          "exists": true
+         },
+         "fps": {
+          "exists": true
+         },
+         "image_url": {
+          "exists": true
+         },
+         "last_frame_url": {
+          "exists": true
+         },
+         "link_url": {
+          "exists": true
+         },
+         "media": {
+          "exists": true
+         },
+         "output_format": {
+          "exists": true
+         },
+         "reference_task_type": {
+          "exists": true
+         },
+         "video_urls": {
+          "exists": true
+         }
+        },
+        "message": "media or mode parameter is unavailable for this operation",
+        "when": null
+       },
+       {
+        "disallow": {
+         "prompt_extend": {
+          "exists": true
+         },
+         "seed": {
+          "exists": true
+         }
+        },
+        "message": "HappyWan does not accept prompt_extend or seed",
+        "when": null
+       },
+       {
+        "allow": {
+         "video_url": {
+          "cnt": {
+           "gte": 1
+          }
+         }
+        },
+        "message": "media URLs cannot be empty",
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "video"
+         ],
+         "attribute": "media_type",
+         "id": "video_url_media_type_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "mp4",
+          "mov"
+         ],
+         "attribute": "format",
+         "id": "video_url_format_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "video_url_size_bytes_resource_number",
+         "kind": "resource_number",
+         "max": 200000000,
+         "min": 1,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "video_url_width_resource_number",
+         "kind": "resource_number",
+         "max": 4096,
+         "min": 240,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "video_url_height_resource_number",
+         "kind": "resource_number",
+         "max": 4096,
+         "min": 240,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "video_url_aspect_ratio_resource_number",
+         "kind": "resource_number",
+         "max": 8,
+         "min": 0.125,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "frame_rate",
+         "id": "video_url_frame_rate_resource_number",
+         "kind": "resource_number",
+         "max": 60,
+         "min": 24,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "duration_seconds",
+         "id": "video_url_duration_seconds_resource_number",
+         "kind": "resource_number",
+         "max": 45,
+         "min": 2,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "image"
+         ],
+         "attribute": "media_type",
+         "id": "image_urls_media_type_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "jpeg",
+          "png",
+          "bmp",
+          "webp",
+          "heic",
+          "heif",
+          "tiff",
+          "gif"
+         ],
+         "attribute": "format",
+         "id": "image_urls_format_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "image_urls_size_bytes_resource_number",
+         "kind": "resource_number",
+         "max": 30000000,
+         "min": 1,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "image_urls_width_resource_number",
+         "kind": "resource_number",
+         "max": 8000,
+         "min": 240,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "image_urls_height_resource_number",
+         "kind": "resource_number",
+         "max": 8000,
+         "min": 240,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "image_urls_aspect_ratio_resource_number",
+         "kind": "resource_number",
+         "max": 8,
+         "min": 0.125,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "audio"
+         ],
+         "attribute": "media_type",
+         "id": "audio_urls_media_type_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "audio_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "wav",
+          "mp3"
+         ],
+         "attribute": "format",
+         "id": "audio_urls_format_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "audio_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "audio_urls_size_bytes_resource_number",
+         "kind": "resource_number",
+         "max": 15000000,
+         "min": 1,
+         "mode": "enforce",
+         "param": "audio_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "duration_seconds",
+         "id": "audio_urls_duration_seconds_resource_number",
+         "kind": "resource_number",
+         "max": 45,
+         "min": 2,
+         "mode": "enforce",
+         "param": "audio_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "duration_seconds",
+         "id": "audio_urls_duration_seconds_resource_sum",
+         "kind": "resource_sum",
+         "max": 45,
+         "mode": "enforce",
+         "param": "audio_urls"
+        },
+        "when": null
+       }
+      ],
       "output": [
        {
         "max_cnt": 1,
@@ -614,6 +1753,184 @@
       ]
      },
      "videoextend": {
+      "constraints": [
+       {
+        "allow": {
+         "prompt": {
+          "cnt": {
+           "gte": 1,
+           "lte": 25000
+          }
+         }
+        },
+        "message": "prompt must contain 1 to 25000 characters",
+        "when": null
+       },
+       {
+        "disallow": {
+         "audio_urls": {
+          "exists": true
+         },
+         "file_url": {
+          "exists": true
+         },
+         "first_frame_url": {
+          "exists": true
+         },
+         "fps": {
+          "exists": true
+         },
+         "image_url": {
+          "exists": true
+         },
+         "image_urls": {
+          "exists": true
+         },
+         "last_frame_url": {
+          "exists": true
+         },
+         "link_url": {
+          "exists": true
+         },
+         "media": {
+          "exists": true
+         },
+         "output_format": {
+          "exists": true
+         },
+         "reference_task_type": {
+          "exists": true
+         },
+         "video_urls": {
+          "exists": true
+         }
+        },
+        "message": "media or mode parameter is unavailable for this operation",
+        "when": null
+       },
+       {
+        "disallow": {
+         "prompt_extend": {
+          "exists": true
+         },
+         "seed": {
+          "exists": true
+         }
+        },
+        "message": "HappyWan does not accept prompt_extend or seed",
+        "when": null
+       },
+       {
+        "allow": {
+         "video_url": {
+          "cnt": {
+           "gte": 1
+          }
+         }
+        },
+        "message": "media URLs cannot be empty",
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "video"
+         ],
+         "attribute": "media_type",
+         "id": "video_url_media_type_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "mp4",
+          "mov"
+         ],
+         "attribute": "format",
+         "id": "video_url_format_resource_allowed",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "video_url_size_bytes_resource_number",
+         "kind": "resource_number",
+         "max": 200000000,
+         "min": 1,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "video_url_width_resource_number",
+         "kind": "resource_number",
+         "max": 4096,
+         "min": 240,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "video_url_height_resource_number",
+         "kind": "resource_number",
+         "max": 4096,
+         "min": 240,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "video_url_aspect_ratio_resource_number",
+         "kind": "resource_number",
+         "max": 8,
+         "min": 0.125,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "frame_rate",
+         "id": "video_url_frame_rate_resource_number",
+         "kind": "resource_number",
+         "max": 60,
+         "min": 24,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "duration_seconds",
+         "id": "video_url_duration_seconds_resource_number",
+         "kind": "resource_number",
+         "max": 45,
+         "min": 2,
+         "mode": "enforce",
+         "param": "video_url"
+        },
+        "when": null
+       }
+      ],
       "output": [
        {
         "max_cnt": 1,
@@ -1265,7 +2582,7 @@
    "output_modalities": [
     "video"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [],
@@ -1278,19 +2595,6 @@
      },
      "pricing_mode": "formula",
      "slug": "std",
-     "supported_protocols": []
-    },
-    {
-     "badges": [],
-     "context_length": null,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "currency": "USD",
-      "version": 1
-     },
-     "pricing_mode": "formula",
-     "slug": "eco",
      "supported_protocols": []
     }
    ],
@@ -1327,14 +2631,14 @@
      "display_name": "Standard",
      "is_default": true,
      "pricing_detail": {
-      "cache_read_per_1m": "0.1668",
-      "cache_write_1h_per_1m": "13.344",
-      "cache_write_5m_per_1m": "8.34",
-      "completion_per_1m": "33.32",
+      "cache_read_per_1m": "0.16675",
+      "cache_write_1h_per_1m": "13.34",
+      "cache_write_5m_per_1m": "8.3375",
+      "completion_per_1m": "33.33",
       "currency": "USD",
       "max_output_tokens": 128000,
       "minimum_usd": "0.01",
-      "prompt_per_1m": "6.672",
+      "prompt_per_1m": "6.67",
       "reserve_output_tokens": 2048,
       "server_tool_prices_usd": {
        "web_fetch": "0",
@@ -1344,9 +2648,7 @@
      "pricing_mode": "per_million_tokens",
      "slug": "std",
      "supported_protocols": [
-      "anthropic_messages",
-      "openai_chat",
-      "openai_responses"
+      "openai_chat"
      ]
     },
     {
@@ -1355,14 +2657,14 @@
      "display_name": "Economy",
      "is_default": false,
      "pricing_detail": {
-      "cache_read_per_1m": "0.1332",
-      "cache_write_1h_per_1m": "10.656",
-      "cache_write_5m_per_1m": "6.66",
-      "completion_per_1m": "26.64",
+      "cache_read_per_1m": "0.13325",
+      "cache_write_1h_per_1m": "10.66",
+      "cache_write_5m_per_1m": "6.6625",
+      "completion_per_1m": "26.66",
       "currency": "USD",
       "max_output_tokens": 128000,
       "minimum_usd": "0.01",
-      "prompt_per_1m": "5.328",
+      "prompt_per_1m": "5.33",
       "reserve_output_tokens": 2048,
       "server_tool_prices_usd": {
        "web_fetch": "0",
@@ -1372,26 +2674,19 @@
      "pricing_mode": "per_million_tokens",
      "slug": "eco",
      "supported_protocols": [
-      "anthropic_messages",
-      "openai_chat",
-      "openai_responses"
+      "openai_chat"
      ]
     }
    ],
    "recommended_coding_agents": [
-    "claude-code",
-    "codex",
     "opencode",
-    "cursor",
-    "gemini"
+    "cursor"
    ],
    "released_at": "2026-11-09",
    "slug": "anthropic/claude-fable-5-2",
    "summary": "Claude Fable 5.2 by Anthropic for coding, agents, and long-context reasoning.",
    "supported_protocols": [
-    "anthropic_messages",
-    "openai_chat",
-    "openai_responses"
+    "openai_chat"
    ],
    "supports_reasoning": true,
    "supports_streaming": true,
@@ -1426,7 +2721,7 @@
       "cache_read_per_1m": "0.00833",
       "cache_write_1h_per_1m": "0.1666",
       "cache_write_5m_per_1m": "0.104125",
-      "completion_per_1m": "0.4165",
+      "completion_per_1m": "0.4167",
       "currency": "USD",
       "prompt_per_1m": "0.0833",
       "prompt_tier": {
@@ -1438,9 +2733,7 @@
      "pricing_mode": "per_million_tokens",
      "slug": "std",
      "supported_protocols": [
-      "anthropic_messages",
-      "openai_chat",
-      "openai_responses"
+      "openai_chat"
      ]
     },
     {
@@ -1452,7 +2745,7 @@
       "cache_read_per_1m": "0.00666",
       "cache_write_1h_per_1m": "0.1332",
       "cache_write_5m_per_1m": "0.08325",
-      "completion_per_1m": "0.3335",
+      "completion_per_1m": "0.3333",
       "currency": "USD",
       "prompt_per_1m": "0.0666",
       "prompt_tier": {
@@ -1464,26 +2757,19 @@
      "pricing_mode": "per_million_tokens",
      "slug": "eco",
      "supported_protocols": [
-      "anthropic_messages",
-      "openai_chat",
-      "openai_responses"
+      "openai_chat"
      ]
     }
    ],
    "recommended_coding_agents": [
-    "claude-code",
-    "codex",
     "opencode",
-    "cursor",
-    "gemini"
+    "cursor"
    ],
    "released_at": "2026-10-07",
    "slug": "anthropic/claude-haiku-5-5",
    "summary": "Fast, cost-effective Claude Haiku 5.5 by Anthropic for high-throughput tasks and agents.",
    "supported_protocols": [
-    "anthropic_messages",
-    "openai_chat",
-    "openai_responses"
+    "openai_chat"
    ],
    "supports_streaming": true,
    "supports_tool_calling": true,
@@ -1619,26 +2905,12 @@
      },
      "pricing_mode": "per_million_tokens",
      "slug": "eco",
-     "supported_protocols": [
-      "anthropic_messages",
-      "openai_responses"
-     ]
+     "supported_protocols": []
     }
-   ],
-   "recommended_coding_agents": [
-    "claude-code",
-    "codex",
-    "opencode",
-    "cursor",
-    "gemini"
    ],
    "released_at": "2026-12-21",
    "slug": "anthropic/claude-opus-5-6",
    "summary": "",
-   "supported_protocols": [
-    "anthropic_messages",
-    "openai_responses"
-   ],
    "supports_reasoning": true,
    "supports_streaming": true,
    "supports_tool_calling": true,
@@ -1775,10 +3047,7 @@
      },
      "pricing_mode": "per_million_tokens",
      "slug": "std",
-     "supported_protocols": [
-      "anthropic_messages",
-      "openai_responses"
-     ]
+     "supported_protocols": []
     },
     {
      "badges": [],
@@ -1795,32 +3064,411 @@
      },
      "pricing_mode": "per_million_tokens",
      "slug": "eco",
-     "supported_protocols": [
-      "anthropic_messages",
-      "openai_responses"
-     ]
+     "supported_protocols": []
     }
-   ],
-   "recommended_coding_agents": [
-    "claude-code",
-    "codex",
-    "opencode",
-    "cursor",
-    "gemini"
    ],
    "released_at": "2026-12-21",
    "slug": "anthropic/claude-sonnet-5-6",
    "summary": "",
-   "supported_protocols": [
-    "anthropic_messages",
-    "openai_responses"
-   ],
    "supports_reasoning": true,
    "supports_streaming": true,
    "supports_tool_calling": true,
    "vendor": {
     "name": "Anthropic",
     "slug": "anthropic"
+   }
+  },
+  {
+   "description": "",
+   "display_name": "Oxygen",
+   "generation": {
+    "op_task_types": {
+     "image2video": {
+      "constraints": [
+       {
+        "allow": {
+         "last_image_url": {
+          "cnt": {
+           "gt": 0
+          }
+         }
+        },
+        "message": "image2video 至少需要 image_url 或 last_image_url",
+        "when": {
+         "image_url": {
+          "cnt": 0
+         }
+        }
+       },
+       {
+        "allow": {
+         "image_url": {
+          "cnt": {
+           "gt": 0
+          }
+         }
+        },
+        "message": "image2video 至少需要 image_url 或 last_image_url",
+        "when": {
+         "last_image_url": {
+          "cnt": 0
+         }
+        }
+       }
+      ],
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "default": "",
+        "is_media": true,
+        "name": "image_url",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": 5,
+        "max": 15,
+        "min": 4,
+        "name": "duration",
+        "required": false,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "auto"
+        ],
+        "default": "auto",
+        "name": "aspect_ratio",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "normal",
+         "high"
+        ],
+        "default": "normal",
+        "name": "quality",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "480p",
+         "768p"
+        ],
+        "default": "480p",
+        "name": "resolution",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "none",
+         "format",
+         "refine"
+        ],
+        "default": "none",
+        "name": "prompt_enhance",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": "",
+        "is_media": true,
+        "name": "last_image_url",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": false,
+        "name": "retain_for_later",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     },
+     "reference2video": {
+      "constraints": [
+       {
+        "allow": {
+         "audio_urls": {
+          "cnt": {
+           "gt": 0
+          }
+         }
+        },
+        "message": "reference2video Need at lest one image, video or audio",
+        "when": {
+         "image_urls": {
+          "cnt": 0
+         },
+         "video_urls": {
+          "cnt": 0
+         }
+        }
+       }
+      ],
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "default": [],
+        "is_media": true,
+        "max_cnt": 9,
+        "name": "image_urls",
+        "required": false,
+        "type": "list[string]"
+       },
+       {
+        "default": [],
+        "is_media": true,
+        "max_cnt": 3,
+        "name": "video_urls",
+        "required": false,
+        "type": "list[string]"
+       },
+       {
+        "default": [],
+        "is_media": true,
+        "max_cnt": 3,
+        "name": "audio_urls",
+        "required": false,
+        "type": "list[string]"
+       },
+       {
+        "is_media": true,
+        "max_cnt": 3,
+        "name": "reference_audios",
+        "required": false,
+        "type": "list[string]"
+       },
+       {
+        "default": 5,
+        "max": 15,
+        "min": 4,
+        "name": "duration",
+        "required": false,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "16:9",
+         "9:16",
+         "1:1"
+        ],
+        "default": "16:9",
+        "name": "aspect_ratio",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "normal",
+         "high"
+        ],
+        "default": "normal",
+        "name": "quality",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "480p",
+         "768p"
+        ],
+        "default": "480p",
+        "name": "resolution",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "none",
+         "format",
+         "refine"
+        ],
+        "default": "none",
+        "name": "prompt_enhance",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": false,
+        "name": "retain_for_later",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     },
+     "text2video": {
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "default": 5,
+        "max": 15,
+        "min": 4,
+        "name": "duration",
+        "required": false,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "16:9",
+         "9:16",
+         "1:1"
+        ],
+        "default": "16:9",
+        "name": "aspect_ratio",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "normal",
+         "high"
+        ],
+        "default": "normal",
+        "name": "quality",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "480p",
+         "768p"
+        ],
+        "default": "480p",
+        "name": "resolution",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "none",
+         "format",
+         "refine"
+        ],
+        "default": "none",
+        "name": "prompt_enhance",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": false,
+        "name": "retain_for_later",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     }
+    }
+   },
+   "input_modalities": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "output_modalities": [
+    "video"
+   ],
+   "provider_count": 1,
+   "providers": [
+    {
+     "badges": [],
+     "context_length": null,
+     "display_name": "Standard",
+     "is_default": true,
+     "pricing_detail": {
+      "currency": "USD",
+      "version": 1
+     },
+     "pricing_mode": "formula",
+     "slug": "std",
+     "supported_protocols": []
+    }
+   ],
+   "released_at": null,
+   "slug": "az8/oxygen",
+   "summary": "",
+   "supports_streaming": false,
+   "vendor": {
+    "name": "AZ8",
+    "slug": "az8"
+   }
+  },
+  {
+   "description": "",
+   "display_name": "Seed 3D 3.0",
+   "generation": {},
+   "input_modalities": [
+    "image"
+   ],
+   "output_modalities": [
+    "file"
+   ],
+   "provider_count": 1,
+   "providers": [
+    {
+     "badges": [],
+     "context_length": null,
+     "display_name": "Standard",
+     "is_default": true,
+     "pricing_detail": {
+      "currency": "USD",
+      "version": 1
+     },
+     "pricing_mode": "formula",
+     "slug": "std",
+     "supported_protocols": []
+    }
+   ],
+   "released_at": null,
+   "slug": "bytedance/seed3d-3-0",
+   "summary": "",
+   "supports_streaming": false,
+   "vendor": {
+    "name": "ByteDance Seed",
+    "slug": "bytedance"
    }
   },
   {
@@ -2175,16 +3823,6 @@
         "type": "string"
        },
        {
-        "name": "first_frame_url",
-        "required": true,
-        "type": "string"
-       },
-       {
-        "name": "last_frame_url",
-        "required": true,
-        "type": "string"
-       },
-       {
         "default": 5,
         "max": 15,
         "min": 4,
@@ -2228,6 +3866,16 @@
         "name": "watermark",
         "required": false,
         "type": "bool"
+       },
+       {
+        "name": "first_frame_url",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "name": "last_frame_url",
+        "required": true,
+        "type": "string"
        }
       ]
      },
@@ -2248,11 +3896,6 @@
         "type": "string"
        },
        {
-        "name": "image_url",
-        "required": true,
-        "type": "string"
-       },
-       {
         "default": 5,
         "max": 15,
         "min": 4,
@@ -2296,10 +3939,82 @@
         "name": "watermark",
         "required": false,
         "type": "bool"
+       },
+       {
+        "name": "image_url",
+        "required": true,
+        "type": "string"
        }
       ]
      },
      "reference2video": {
+      "constraints": [
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "seedance-2-0-mini-image-ratio",
+         "kind": "resource_number",
+         "max": 2.5,
+         "min": 0.4,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "pixels",
+         "id": "seedance-2-0-mini-image-pixels",
+         "kind": "resource_number",
+         "max": 36000000,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "seedance-2-0-mini-image-width",
+         "kind": "resource_number",
+         "max": 6000,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "seedance-2-0-mini-image-height",
+         "kind": "resource_number",
+         "max": 6000,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "jpg",
+          "png",
+          "webp",
+          "bmp",
+          "tiff",
+          "gif",
+          "heic",
+          "heif"
+         ],
+         "attribute": "format",
+         "id": "seedance-2-0-mini-image-format",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       }
+      ],
       "output": [
        {
         "media": "video",
@@ -2316,6 +4031,7 @@
         "type": "string"
        },
        {
+        "is_media": true,
         "max_cnt": 9,
         "name": "image_urls",
         "required": false,
@@ -2451,7 +4167,7 @@
    "output_modalities": [
     "video"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [],
@@ -2464,19 +4180,6 @@
      },
      "pricing_mode": "formula",
      "slug": "std",
-     "supported_protocols": []
-    },
-    {
-     "badges": [],
-     "context_length": null,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "currency": "USD",
-      "version": 1
-     },
-     "pricing_mode": "formula",
-     "slug": "eco",
      "supported_protocols": []
     }
    ],
@@ -4021,6 +5724,687 @@
    }
   },
   {
+   "description": "",
+   "display_name": "Seedream 5.0 Pro",
+   "generation": {
+    "op_task_types": {
+     "image2image": {
+      "output": [
+       {
+        "max_cnt": 1,
+        "media": "image",
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "is_media": true,
+        "max_cnt": 10,
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       },
+       {
+        "allowed": [
+         "1K",
+         "2K"
+        ],
+        "comment": "Seedream 5.0 输出分辨率档位；Forge 与 aspect_ratio 组合后在 provider 模板内派生厂商 size。",
+        "default": "2K",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "1:1",
+         "4:3",
+         "3:4",
+         "16:9",
+         "9:16",
+         "3:2",
+         "2:3",
+         "21:9"
+        ],
+        "comment": "Seedream 5.0 输出宽高比；Forge 与 resolution 组合后在 provider 模板内派生厂商 size。",
+        "default": "1:1",
+        "name": "aspect_ratio",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "jpeg",
+         "png"
+        ],
+        "default": "jpeg",
+        "name": "output_format",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": false,
+        "name": "watermark",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     },
+     "text2image": {
+      "output": [
+       {
+        "max_cnt": 1,
+        "media": "image",
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "1K",
+         "2K"
+        ],
+        "comment": "Seedream 5.0 输出分辨率档位；Forge 与 aspect_ratio 组合后在 provider 模板内派生厂商 size。",
+        "default": "2K",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "1:1",
+         "4:3",
+         "3:4",
+         "16:9",
+         "9:16",
+         "3:2",
+         "2:3",
+         "21:9"
+        ],
+        "comment": "Seedream 5.0 输出宽高比；Forge 与 resolution 组合后在 provider 模板内派生厂商 size。",
+        "default": "1:1",
+        "name": "aspect_ratio",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "jpeg",
+         "png"
+        ],
+        "default": "jpeg",
+        "name": "output_format",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": false,
+        "name": "watermark",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     }
+    }
+   },
+   "input_modalities": [
+    "text",
+    "image"
+   ],
+   "output_modalities": [
+    "image"
+   ],
+   "provider_count": 1,
+   "providers": [
+    {
+     "badges": [],
+     "context_length": null,
+     "display_name": "Standard",
+     "is_default": true,
+     "pricing_detail": {
+      "currency": "USD",
+      "prepay": {
+       "default_units": 1
+      },
+      "rates_usd": {
+       "default": "0.0249"
+      },
+      "unit": "image"
+     },
+     "pricing_mode": "rate_card",
+     "slug": "std",
+     "supported_protocols": []
+    }
+   ],
+   "released_at": null,
+   "slug": "bytedance/seedream-5-0-pro",
+   "summary": "",
+   "supports_streaming": false,
+   "vendor": {
+    "name": "ByteDance Seed",
+    "slug": "bytedance"
+   }
+  },
+  {
+   "description": "",
+   "display_name": "Seedream 5.5",
+   "generation": {
+    "op_task_types": {
+     "image2image": {
+      "constraints": [
+       {
+        "disallow": {
+         "output_format": [
+          "jpeg"
+         ]
+        },
+        "message": "transparent background requires PNG output_format",
+        "when": {
+         "background": {
+          "in": [
+           "transparent"
+          ]
+         }
+        }
+       },
+       {
+        "check": {
+         "allowed": [
+          "image"
+         ],
+         "attribute": "media_type",
+         "id": "reference-image-media-type",
+         "kind": "resource_allowed",
+         "mode": "observe",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "reference-image-file-size",
+         "kind": "resource_number",
+         "max": 31457280,
+         "mode": "observe",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "reference-image-width",
+         "kind": "resource_number",
+         "min": 15,
+         "mode": "observe",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "reference-image-height",
+         "kind": "resource_number",
+         "min": 15,
+         "mode": "observe",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "pixels",
+         "id": "reference-image-pixels",
+         "kind": "resource_number",
+         "max": 36000000,
+         "mode": "observe",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "reference-image-aspect-ratio",
+         "kind": "resource_number",
+         "max": 16,
+         "min": 0.0625,
+         "mode": "observe",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "png",
+          "jpeg",
+          "webp",
+          "bmp",
+          "tiff",
+          "gif",
+          "heic",
+          "heif"
+         ],
+         "attribute": "format",
+         "id": "ordinary-reference-image-format",
+         "kind": "resource_allowed",
+         "mode": "observe",
+         "param": "image_urls"
+        },
+        "when": null
+       }
+      ],
+      "output": [
+       {
+        "max_cnt": 1,
+        "media": "image",
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "comment": "生成或编辑提示词。",
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "comment": "公网参考图片 URL，1–10 张，每张至多 30 MiB。",
+        "is_media": true,
+        "max_cnt": 10,
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       },
+       {
+        "allowed": [
+         "1K",
+         "1.5K",
+         "2K"
+        ],
+        "comment": "输出分辨率档位；映射到兼容字段 size，与 aspect_ratio 共同决定宽高。",
+        "name": "resolution",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "1K",
+         "1.5K",
+         "2K"
+        ],
+        "default": "2K",
+        "name": "size",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "1:1",
+         "4:3",
+         "3:4",
+         "16:9",
+         "9:16",
+         "3:2",
+         "2:3",
+         "21:9",
+         "1:2",
+         "2:1",
+         "5:4",
+         "4:5"
+        ],
+        "comment": "固定图片比例；与分辨率组合转换为宽高，默认 1:1。",
+        "default": "1:1",
+        "name": "aspect_ratio",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "png",
+         "jpeg"
+        ],
+        "comment": "底图或普通生成的图片格式；独立图层固定为 PNG。",
+        "default": "png",
+        "name": "output_format",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "auto",
+         "opaque",
+         "transparent"
+        ],
+        "default": "auto",
+        "name": "background",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": true,
+        "name": "watermark",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     },
+     "image_layer_decomposition": {
+      "constraints": [
+       {
+        "check": {
+         "allowed": [
+          "image"
+         ],
+         "attribute": "media_type",
+         "id": "layer-reference-image-media-type",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "size_bytes",
+         "id": "layer-reference-image-file-size",
+         "kind": "resource_number",
+         "max": 31457280,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "width",
+         "id": "layer-reference-image-width",
+         "kind": "resource_number",
+         "min": 15,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "height",
+         "id": "layer-reference-image-height",
+         "kind": "resource_number",
+         "min": 15,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "pixels",
+         "id": "layer-reference-image-pixels",
+         "kind": "resource_number",
+         "max": 36000000,
+         "min": 262144,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "attribute": "aspect_ratio",
+         "id": "layer-reference-image-aspect-ratio",
+         "kind": "resource_number",
+         "max": 16,
+         "min": 0.0625,
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       },
+       {
+        "check": {
+         "allowed": [
+          "png",
+          "jpeg"
+         ],
+         "attribute": "format",
+         "id": "layer-ordinary-reference-image-format",
+         "kind": "resource_allowed",
+         "mode": "enforce",
+         "param": "image_urls"
+        },
+        "when": null
+       }
+      ],
+      "output": [
+       {
+        "max_cnt": 100,
+        "media": "image",
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "comment": "待拆分的单张 PNG/JPEG 图片，不少于 262144 像素，至多 30 MiB。",
+        "is_media": true,
+        "max_cnt": 1,
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       },
+       {
+        "comment": "可选：描述希望拆出的元素；留空时自动拆图。",
+        "name": "prompt",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "1K",
+         "1.5K",
+         "2K"
+        ],
+        "default": "1K",
+        "name": "size",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": 30,
+        "max": 100,
+        "min": 2,
+        "name": "layer_decomposition_max_images",
+        "required": false,
+        "type": "int"
+       },
+       {
+        "default": true,
+        "name": "watermark",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     },
+     "text2image": {
+      "constraints": [
+       {
+        "disallow": {
+         "output_format": [
+          "jpeg"
+         ]
+        },
+        "message": "transparent background requires PNG output_format",
+        "when": {
+         "background": {
+          "in": [
+           "transparent"
+          ]
+         }
+        }
+       }
+      ],
+      "output": [
+       {
+        "max_cnt": 1,
+        "media": "image",
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "comment": "生成或编辑提示词。",
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "1K",
+         "1.5K",
+         "2K"
+        ],
+        "comment": "输出分辨率档位；映射到兼容字段 size，与 aspect_ratio 共同决定宽高。",
+        "name": "resolution",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "1K",
+         "1.5K",
+         "2K"
+        ],
+        "default": "2K",
+        "name": "size",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "1:1",
+         "4:3",
+         "3:4",
+         "16:9",
+         "9:16",
+         "3:2",
+         "2:3",
+         "21:9",
+         "1:2",
+         "2:1",
+         "5:4",
+         "4:5"
+        ],
+        "comment": "固定图片比例；与分辨率组合转换为宽高，默认 1:1。",
+        "default": "1:1",
+        "name": "aspect_ratio",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "png",
+         "jpeg"
+        ],
+        "comment": "底图或普通生成的图片格式；独立图层固定为 PNG。",
+        "default": "png",
+        "name": "output_format",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "auto",
+         "opaque",
+         "transparent"
+        ],
+        "default": "auto",
+        "name": "background",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": true,
+        "name": "watermark",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     }
+    }
+   },
+   "input_modalities": [
+    "text",
+    "image"
+   ],
+   "output_modalities": [
+    "image"
+   ],
+   "provider_count": 1,
+   "providers": [
+    {
+     "badges": [],
+     "context_length": null,
+     "display_name": "Standard",
+     "is_default": true,
+     "pricing_detail": {
+      "currency": "USD",
+      "prepay": {
+       "default_params": {
+        "watermark": false
+       },
+       "default_units": 1
+      },
+      "rates_usd": {
+       "default": "0.0151"
+      },
+      "unit": "image"
+     },
+     "pricing_mode": "rate_card",
+     "slug": "std",
+     "supported_protocols": []
+    }
+   ],
+   "released_at": null,
+   "slug": "bytedance/seedream-5-5",
+   "summary": "ByteDance flagship high-detail image generation & editing model.",
+   "supports_streaming": false,
+   "vendor": {
+    "name": "ByteDance Seed",
+    "slug": "bytedance"
+   }
+  },
+  {
    "context_length": 1048576,
    "description": "deepseek-v4.1-flash by DeepSeek for high-efficiency reasoning and software engineering.",
    "display_name": "Deepseek V4.1 Flash",
@@ -4044,7 +6428,7 @@
      "is_default": true,
      "pricing_detail": {
       "cache_read_per_1m": "0.000396",
-      "completion_per_1m": "0.0984",
+      "completion_per_1m": "0.099",
       "currency": "USD",
       "max_output_tokens": 128000,
       "minimum_usd": "0.01",
@@ -4063,12 +6447,12 @@
      "display_name": "Economy",
      "is_default": false,
      "pricing_detail": {
-      "cache_read_per_1m": "0.003",
-      "completion_per_1m": "0.6",
+      "cache_read_per_1m": "0.000396",
+      "completion_per_1m": "0.099",
       "currency": "USD",
       "max_output_tokens": 128000,
       "minimum_usd": "0.01",
-      "prompt_per_1m": "0.15",
+      "prompt_per_1m": "0.0198",
       "reserve_output_tokens": 12288
      },
      "pricing_mode": "per_million_tokens",
@@ -4122,12 +6506,12 @@
      "display_name": "Standard",
      "is_default": true,
      "pricing_detail": {
-      "cache_read_per_1m": "0.006",
-      "completion_per_1m": "1.2",
+      "cache_read_per_1m": "0.003",
+      "completion_per_1m": "0.6",
       "currency": "USD",
       "max_output_tokens": 393216,
       "minimum_usd": "0.01",
-      "prompt_per_1m": "0.3",
+      "prompt_per_1m": "0.15",
       "reserve_output_tokens": 3072
      },
      "pricing_mode": "per_million_tokens",
@@ -4549,7 +6933,7 @@
    "output_modalities": [
     "audio"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [],
@@ -4566,23 +6950,6 @@
      },
      "pricing_mode": "rate_card",
      "slug": "std",
-     "supported_protocols": []
-    },
-    {
-     "badges": [],
-     "context_length": null,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "currency": "USD",
-      "rates_usd": {
-       "default": "0.04"
-      },
-      "unit": "1k_chars",
-      "unit_param": "text"
-     },
-     "pricing_mode": "rate_card",
-     "slug": "eco",
      "supported_protocols": []
     }
    ],
@@ -4610,7 +6977,7 @@
    "output_modalities": [
     "text"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [
@@ -4635,33 +7002,6 @@
      },
      "pricing_mode": "per_million_tokens",
      "slug": "std",
-     "supported_protocols": [
-      "gemini_generate_content",
-      "openai_chat",
-      "openai_responses"
-     ]
-    },
-    {
-     "badges": [],
-     "context_length": 1048576,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "cache_read_per_1m": "0.1",
-      "completion_per_1m": "10",
-      "currency": "USD",
-      "max_output_tokens": 32768,
-      "minimum_usd": "0.01",
-      "prompt_per_1m": "2",
-      "reserve_output_tokens": 2048,
-      "server_tool_prices_usd": {
-       "code_execution": "0",
-       "google_search": "0.007",
-       "url_context": "0"
-      }
-     },
-     "pricing_mode": "per_million_tokens",
-     "slug": "eco",
      "supported_protocols": [
       "gemini_generate_content",
       "openai_chat",
@@ -4718,7 +7058,7 @@
      "is_default": true,
      "pricing_detail": {
       "cache_read_per_1m": "0.1185",
-      "completion_per_1m": "11.835",
+      "completion_per_1m": "11.82999",
       "currency": "USD",
       "max_output_tokens": 65536,
       "minimum_usd": "0.01",
@@ -6179,7 +8519,7 @@
    "output_modalities": [
     "video"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [],
@@ -6192,19 +8532,6 @@
      },
      "pricing_mode": "formula",
      "slug": "std",
-     "supported_protocols": []
-    },
-    {
-     "badges": [],
-     "context_length": null,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "currency": "USD",
-      "version": 1
-     },
-     "pricing_mode": "formula",
-     "slug": "eco",
      "supported_protocols": []
     }
    ],
@@ -6697,6 +9024,71 @@
        }
       ]
      },
+     "reference2video": {
+      "output": [
+       {
+        "max_cnt": 1,
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "comment": "描述画面、动作、镜头和声音，并用 @image_1、@image_2 说明每张参考图的用途。使用导演模式。",
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "comment": "输出时长为 3–45 整秒。显式时长优先于提示词。",
+        "default": 30,
+        "max": 45,
+        "min": 3,
+        "name": "duration",
+        "required": false,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "480p",
+         "1080p"
+        ],
+        "comment": "480p 为样片，1080p 为成片。需转正时通过 video_draft 提交样片。",
+        "default": "1080p",
+        "name": "resolution",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "comment": "参考图片，1–9 张。按顺序用 @image_1、@image_2 引用。成片开头可能短暂出现参考图拼图。",
+        "is_media": true,
+        "max_cnt": 9,
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       },
+       {
+        "allowed": [
+         "21:9",
+         "16:9",
+         "4:3",
+         "1:1",
+         "3:4",
+         "9:16",
+         "adaptive"
+        ],
+        "comment": "输出画面宽高比。adaptive 优先采用提示词中写明的比例，未写明时为 16:9，不跟随参考图。",
+        "default": "adaptive",
+        "name": "aspect_ratio",
+        "required": false,
+        "type": "string"
+       }
+      ]
+     },
      "text2video": {
       "output": [
        {
@@ -6788,6 +9180,887 @@
    }
   },
   {
+   "description": "",
+   "display_name": "Midjourney",
+   "generation": {
+    "op_task_types": {
+     "retexture": {
+      "output": [
+       {
+        "media": "image",
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "comment": "图像转绘的文本描述",
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "comment": "输入参考图 URL",
+        "name": "image_url",
+        "required": true,
+        "type": "string"
+       }
+      ]
+     },
+     "text2image": {
+      "output": [
+       {
+        "media": "image",
+        "min_cnt": 1,
+        "name": "image_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "comment": "图像生成的文本描述",
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "comment": "输入参考图 URL 列表；始终拼到 prompt 最前面，prompt 内 {{@image:image_urls:N}} 会额外替换为对应 URL",
+        "name": "image_urls",
+        "required": false,
+        "type": "list[string]"
+       }
+      ]
+     }
+    }
+   },
+   "input_modalities": [
+    "text",
+    "image"
+   ],
+   "output_modalities": [
+    "image"
+   ],
+   "provider_count": 1,
+   "providers": [
+    {
+     "badges": [],
+     "context_length": null,
+     "display_name": "Standard",
+     "is_default": true,
+     "pricing_detail": {
+      "currency": "USD",
+      "version": 1
+     },
+     "pricing_mode": "formula",
+     "slug": "std",
+     "supported_protocols": []
+    }
+   ],
+   "released_at": null,
+   "slug": "midjourney/midjourney",
+   "summary": "",
+   "supports_streaming": false,
+   "vendor": {
+    "name": "Midjourney",
+    "slug": "midjourney"
+   }
+  },
+  {
+   "description": "",
+   "display_name": "MiniMax H3",
+   "generation": {
+    "op_task_types": {
+     "first_last_frame": {
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "comment": "image input URL",
+        "is_media": true,
+        "name": "first_frame_url",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "comment": "image input URL",
+        "is_media": true,
+        "name": "last_frame_url",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "default": 4,
+        "max": 15,
+        "min": 4,
+        "name": "duration",
+        "required": true,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "480P",
+         "768P",
+         "2K"
+        ],
+        "default": "768P",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "16:9",
+         "9:16",
+         "1:1",
+         "21:9",
+         "4:3",
+         "3:4"
+        ],
+        "default": "16:9",
+        "name": "ratio",
+        "required": true,
+        "type": "string"
+       }
+      ]
+     },
+     "image2video": {
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "comment": "image input URL",
+        "is_media": true,
+        "name": "image_url",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "default": 4,
+        "max": 15,
+        "min": 4,
+        "name": "duration",
+        "required": true,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "480P",
+         "768P",
+         "2K"
+        ],
+        "default": "768P",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "16:9",
+         "9:16",
+         "1:1",
+         "21:9",
+         "4:3",
+         "3:4"
+        ],
+        "default": "16:9",
+        "name": "ratio",
+        "required": true,
+        "type": "string"
+       }
+      ]
+     },
+     "last_frame2video": {
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "comment": "image input URL",
+        "is_media": true,
+        "name": "last_frame_url",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "default": 4,
+        "max": 15,
+        "min": 4,
+        "name": "duration",
+        "required": true,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "480P",
+         "768P",
+         "2K"
+        ],
+        "default": "768P",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "16:9",
+         "9:16",
+         "1:1",
+         "21:9",
+         "4:3",
+         "3:4"
+        ],
+        "default": "16:9",
+        "name": "ratio",
+        "required": true,
+        "type": "string"
+       }
+      ]
+     },
+     "reference2video": {
+      "constraints": [
+       {
+        "allow": {
+         "audio_urls": {
+          "cnt": {
+           "gt": 0
+          }
+         }
+        },
+        "message": "reference2video 至少需要一项图片、视频或音频参考素材",
+        "when": {
+         "image_urls": {
+          "cnt": 0
+         },
+         "video_urls": {
+          "cnt": 0
+         }
+        }
+       }
+      ],
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "comment": "image input URL",
+        "default": [],
+        "is_media": true,
+        "max_cnt": 9,
+        "name": "image_urls",
+        "required": false,
+        "type": "list[string]"
+       },
+       {
+        "comment": "video input URL",
+        "default": [],
+        "is_media": true,
+        "max_cnt": 3,
+        "name": "video_urls",
+        "required": false,
+        "type": "list[string]"
+       },
+       {
+        "comment": "audio input URL",
+        "default": [],
+        "is_media": true,
+        "max_cnt": 3,
+        "name": "audio_urls",
+        "required": false,
+        "type": "list[string]"
+       },
+       {
+        "default": 4,
+        "max": 15,
+        "min": 4,
+        "name": "duration",
+        "required": true,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "480P",
+         "768P",
+         "2K"
+        ],
+        "default": "768P",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "16:9",
+         "9:16",
+         "1:1",
+         "21:9",
+         "4:3",
+         "3:4"
+        ],
+        "default": "16:9",
+        "name": "ratio",
+        "required": true,
+        "type": "string"
+       }
+      ]
+     },
+     "text2video": {
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "default": 4,
+        "max": 15,
+        "min": 4,
+        "name": "duration",
+        "required": true,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "480P",
+         "768P",
+         "2K"
+        ],
+        "default": "768P",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "16:9",
+         "9:16",
+         "1:1",
+         "21:9",
+         "4:3",
+         "3:4"
+        ],
+        "default": "16:9",
+        "name": "ratio",
+        "required": true,
+        "type": "string"
+       }
+      ]
+     }
+    }
+   },
+   "input_modalities": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "output_modalities": [
+    "video"
+   ],
+   "provider_count": 1,
+   "providers": [
+    {
+     "badges": [],
+     "context_length": null,
+     "display_name": "Standard",
+     "is_default": true,
+     "pricing_detail": {
+      "currency": "USD",
+      "version": 1
+     },
+     "pricing_mode": "formula",
+     "slug": "std",
+     "supported_protocols": []
+    }
+   ],
+   "released_at": null,
+   "slug": "minimax/minimax-h3",
+   "summary": "",
+   "supports_streaming": false,
+   "vendor": {
+    "name": "MiniMax",
+    "slug": "minimax"
+   }
+  },
+  {
+   "description": "",
+   "display_name": "MiniMax H3 Max",
+   "generation": {
+    "op_task_types": {
+     "first_last_frame": {
+      "constraints": [
+       {
+        "disallow": {
+         "aigc_watermark": true
+        },
+        "message": "SandBase H3 Max 不支持指定水印",
+        "when": null
+       }
+      ],
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "is_media": true,
+        "name": "first_frame_url",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "is_media": true,
+        "name": "last_frame_url",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15
+        ],
+        "default": 5,
+        "max": 15,
+        "min": 5,
+        "name": "duration",
+        "required": true,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "768P"
+        ],
+        "default": "768P",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "adaptive"
+        ],
+        "default": "adaptive",
+        "name": "ratio",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": false,
+        "name": "aigc_watermark",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     },
+     "image2video": {
+      "constraints": [
+       {
+        "disallow": {
+         "aigc_watermark": true
+        },
+        "message": "SandBase H3 Max 不支持指定水印",
+        "when": null
+       }
+      ],
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "is_media": true,
+        "name": "image_url",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15
+        ],
+        "default": 5,
+        "max": 15,
+        "min": 5,
+        "name": "duration",
+        "required": true,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "768P"
+        ],
+        "default": "768P",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "adaptive"
+        ],
+        "default": "adaptive",
+        "name": "ratio",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": false,
+        "name": "aigc_watermark",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     },
+     "reference2video": {
+      "constraints": [
+       {
+        "allow": {
+         "video_urls": {
+          "cnt": {
+           "gt": 0
+          }
+         }
+        },
+        "message": "reference2video 至少需要一项图片或视频参考素材；音频不能单独使用",
+        "when": {
+         "image_urls": {
+          "cnt": 0
+         }
+        }
+       },
+       {
+        "allow": {
+         "image_urls": {
+          "cnt": {
+           "gt": 0
+          }
+         }
+        },
+        "message": "reference2video 至少需要一项图片或视频参考素材；音频不能单独使用",
+        "when": {
+         "video_urls": {
+          "cnt": 0
+         }
+        }
+       },
+       {
+        "disallow": {
+         "aigc_watermark": true
+        },
+        "message": "SandBase H3 Max 不支持指定水印",
+        "when": null
+       }
+      ],
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "default": [],
+        "is_media": true,
+        "max_cnt": 9,
+        "name": "image_urls",
+        "required": false,
+        "type": "list[string]"
+       },
+       {
+        "default": [],
+        "is_media": true,
+        "max_cnt": 3,
+        "name": "video_urls",
+        "required": false,
+        "type": "list[string]"
+       },
+       {
+        "default": [],
+        "is_media": true,
+        "max_cnt": 3,
+        "name": "audio_urls",
+        "required": false,
+        "type": "list[string]"
+       },
+       {
+        "allowed": [
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15
+        ],
+        "default": 5,
+        "max": 15,
+        "min": 5,
+        "name": "duration",
+        "required": true,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "768P"
+        ],
+        "default": "768P",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "adaptive",
+         "21:9",
+         "16:9",
+         "4:3",
+         "1:1",
+         "3:4",
+         "9:16"
+        ],
+        "default": "adaptive",
+        "name": "ratio",
+        "required": false,
+        "type": "string"
+       },
+       {
+        "default": false,
+        "name": "aigc_watermark",
+        "required": false,
+        "type": "bool"
+       },
+       {
+        "allowed": [
+         "balanced",
+         "quality"
+        ],
+        "default": "balanced",
+        "name": "prompt_expansion_mode",
+        "required": false,
+        "type": "string"
+       }
+      ]
+     },
+     "text2video": {
+      "constraints": [
+       {
+        "disallow": {
+         "aigc_watermark": true
+        },
+        "message": "SandBase H3 Max 不支持指定水印",
+        "when": null
+       }
+      ],
+      "output": [
+       {
+        "media": "video",
+        "min_cnt": 1,
+        "name": "video_urls",
+        "required": true,
+        "type": "list[string]"
+       }
+      ],
+      "params": [
+       {
+        "name": "prompt",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15
+        ],
+        "default": 5,
+        "max": 15,
+        "min": 5,
+        "name": "duration",
+        "required": true,
+        "type": "int"
+       },
+       {
+        "allowed": [
+         "768P"
+        ],
+        "default": "768P",
+        "name": "resolution",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "allowed": [
+         "21:9",
+         "16:9",
+         "4:3",
+         "1:1",
+         "3:4",
+         "9:16"
+        ],
+        "name": "ratio",
+        "required": true,
+        "type": "string"
+       },
+       {
+        "default": false,
+        "name": "aigc_watermark",
+        "required": false,
+        "type": "bool"
+       }
+      ]
+     }
+    }
+   },
+   "input_modalities": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "output_modalities": [
+    "video"
+   ],
+   "provider_count": 1,
+   "providers": [
+    {
+     "badges": [],
+     "context_length": null,
+     "display_name": "Standard",
+     "is_default": true,
+     "pricing_detail": {
+      "currency": "USD",
+      "version": 1
+     },
+     "pricing_mode": "formula",
+     "slug": "std",
+     "supported_protocols": []
+    }
+   ],
+   "released_at": null,
+   "slug": "minimax/minimax-h3-max",
+   "summary": "",
+   "supports_streaming": false,
+   "vendor": {
+    "name": "MiniMax",
+    "slug": "minimax"
+   }
+  },
+  {
    "context_length": 1000000,
    "description": "MiniMax M4 by MiniMax supporting OpenAI and Anthropic protocols for coding agents.",
    "display_name": "MiniMax M4",
@@ -6800,7 +10073,7 @@
    "output_modalities": [
     "text"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [
@@ -6810,38 +10083,16 @@
      "display_name": "Standard",
      "is_default": true,
      "pricing_detail": {
-      "cache_read_per_1m": "0.04205",
-      "completion_per_1m": "2.604",
+      "cache_read_per_1m": "0.0495",
+      "completion_per_1m": "3.069",
       "currency": "USD",
       "max_output_tokens": 262144,
       "minimum_usd": "0.01",
-      "prompt_per_1m": "0.6728",
+      "prompt_per_1m": "0.792",
       "reserve_output_tokens": 1024
      },
      "pricing_mode": "per_million_tokens",
      "slug": "std",
-     "supported_protocols": [
-      "anthropic_messages",
-      "openai_chat",
-      "openai_responses"
-     ]
-    },
-    {
-     "badges": [],
-     "context_length": 1000000,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "cache_read_per_1m": "0.025",
-      "completion_per_1m": "1.55",
-      "currency": "USD",
-      "max_output_tokens": 262144,
-      "minimum_usd": "0.01",
-      "prompt_per_1m": "0.4",
-      "reserve_output_tokens": 1024
-     },
-     "pricing_mode": "per_million_tokens",
-     "slug": "eco",
      "supported_protocols": [
       "anthropic_messages",
       "openai_chat",
@@ -7555,7 +10806,7 @@
    "output_modalities": [
     "text"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [],
@@ -7563,39 +10814,17 @@
      "display_name": "Standard",
      "is_default": true,
      "pricing_detail": {
-      "cache_read_per_1m": "0.0208",
-      "cache_write_1h_per_1m": "0.416",
-      "cache_write_5m_per_1m": "0.208",
+      "cache_read_per_1m": "0.02079",
+      "cache_write_1h_per_1m": "0.4158",
+      "cache_write_5m_per_1m": "0.2079",
       "completion_per_1m": "4",
       "currency": "USD",
-      "prompt_per_1m": "0.208",
+      "prompt_per_1m": "0.2079",
       "reserve_output_tokens": 5120
      },
      "pricing_mode": "per_million_tokens",
      "slug": "std",
      "supported_protocols": [
-      "openai_chat",
-      "openai_responses"
-     ]
-    },
-    {
-     "badges": [],
-     "context_length": 1048576,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "cache_read_per_1m": "0.1",
-      "cache_write_1h_per_1m": "2",
-      "cache_write_5m_per_1m": "1",
-      "completion_per_1m": "5",
-      "currency": "USD",
-      "prompt_per_1m": "1",
-      "reserve_output_tokens": 5120
-     },
-     "pricing_mode": "per_million_tokens",
-     "slug": "eco",
-     "supported_protocols": [
-      "anthropic_messages",
       "openai_chat",
       "openai_responses"
      ]
@@ -7612,7 +10841,6 @@
    "slug": "moonshotai/kimi-k3.1-pro",
    "summary": "",
    "supported_protocols": [
-    "anthropic_messages",
     "openai_chat",
     "openai_responses"
    ],
@@ -7636,7 +10864,7 @@
    "output_modalities": [
     "text"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [
@@ -7646,12 +10874,12 @@
      "display_name": "Standard",
      "is_default": true,
      "pricing_detail": {
-      "cache_read_per_1m": "0.2496",
-      "completion_per_1m": "25",
+      "cache_read_per_1m": "0.2495",
+      "completion_per_1m": "24.99",
       "currency": "USD",
       "max_output_tokens": 128000,
       "minimum_usd": "0.01",
-      "prompt_per_1m": "4.992",
+      "prompt_per_1m": "4.99",
       "reserve_output_tokens": 1024,
       "server_tool_prices_usd": {
        "file_search": "0.0025",
@@ -7660,31 +10888,6 @@
      },
      "pricing_mode": "per_million_tokens",
      "slug": "std",
-     "supported_protocols": [
-      "openai_chat",
-      "openai_responses"
-     ]
-    },
-    {
-     "badges": [],
-     "context_length": 1050000,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "cache_read_per_1m": "0.2",
-      "completion_per_1m": "20",
-      "currency": "USD",
-      "max_output_tokens": 128000,
-      "minimum_usd": "0.01",
-      "prompt_per_1m": "4",
-      "reserve_output_tokens": 1024,
-      "server_tool_prices_usd": {
-       "file_search": "0.00125",
-       "web_search": "0.005"
-      }
-     },
-     "pricing_mode": "per_million_tokens",
-     "slug": "eco",
      "supported_protocols": [
       "openai_chat",
       "openai_responses"
@@ -7726,7 +10929,7 @@
    "output_modalities": [
     "text"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [
@@ -7750,31 +10953,6 @@
      },
      "pricing_mode": "per_million_tokens",
      "slug": "std",
-     "supported_protocols": [
-      "openai_chat",
-      "openai_responses"
-     ]
-    },
-    {
-     "badges": [],
-     "context_length": 1050000,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "cache_read_per_1m": "0.05",
-      "completion_per_1m": "5",
-      "currency": "USD",
-      "max_output_tokens": 128000,
-      "minimum_usd": "0.01",
-      "prompt_per_1m": "1",
-      "reserve_output_tokens": 3072,
-      "server_tool_prices_usd": {
-       "file_search": "0.00125",
-       "web_search": "0.005"
-      }
-     },
-     "pricing_mode": "per_million_tokens",
-     "slug": "eco",
      "supported_protocols": [
       "openai_chat",
       "openai_responses"
@@ -7824,12 +11002,12 @@
      "display_name": "Standard",
      "is_default": true,
      "pricing_detail": {
-      "cache_read_per_1m": "0.2496",
-      "completion_per_1m": "25",
+      "cache_read_per_1m": "0.2495",
+      "completion_per_1m": "24.99",
       "currency": "USD",
       "max_output_tokens": 128000,
       "minimum_usd": "0.01",
-      "prompt_per_1m": "4.992",
+      "prompt_per_1m": "4.99",
       "reserve_output_tokens": 5120,
       "server_tool_prices_usd": {
        "file_search": "0.0025",
@@ -8399,7 +11577,7 @@
    "output_modalities": [
     "image"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [],
@@ -8408,9 +11586,9 @@
      "is_default": true,
      "pricing_detail": {
       "currency": "USD",
-      "input_image_per_1m": "6.456",
+      "input_image_per_1m": "6.46",
       "input_text_per_1m": "5",
-      "output_image_per_1m": "24.21",
+      "output_image_per_1m": "24.225",
       "output_text_per_1m": "0",
       "prepay": {
        "buffer_ratio": "1.10",
@@ -8446,49 +11624,6 @@
      },
      "pricing_mode": "token_media",
      "slug": "std",
-     "supported_protocols": []
-    },
-    {
-     "badges": [],
-     "context_length": null,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "currency": "USD",
-      "dimensions": [
-       "resolution",
-       "size",
-       "quality"
-      ],
-      "prepay": {
-       "default_dimension": "1K|1024x1024|high",
-       "default_units": 1
-      },
-      "rates_usd": {
-       "1K|1024x1024|low": "0.00646",
-       "1K|1024x1280|low": "0.00646",
-       "1K|1024x1536|low": "0.00646",
-       "1K|1024x768|low": "0.00646",
-       "1K|1072x1920|low": "0.00646",
-       "1K|1280x1024|low": "0.00646",
-       "1K|1536x1024|low": "0.00646",
-       "1K|1536x768|low": "0.00646",
-       "1K|1792x768|low": "0.00646",
-       "1K|1920x1072|low": "0.00646",
-       "1K|512x512|low": "0.00646",
-       "1K|512x768|low": "0.00646",
-       "4K|3840x1920|xhigh": "0.17442",
-       "4K|3840x2160|high": "0.17442",
-       "4K|3840x2160|max": "0.17442",
-       "4K|3840x2160|xhigh": "0.17442"
-      },
-      "rates_usd_count": 350,
-      "rates_usd_truncated": true,
-      "unit": "image",
-      "unit_param": "count"
-     },
-     "pricing_mode": "rate_card",
-     "slug": "eco",
      "supported_protocols": []
     }
    ],
@@ -9043,9 +12178,9 @@
      "is_default": true,
      "pricing_detail": {
       "currency": "USD",
-      "input_image_per_1m": "8",
+      "input_image_per_1m": "6.46",
       "input_text_per_1m": "5",
-      "output_image_per_1m": "30",
+      "output_image_per_1m": "24.23",
       "output_text_per_1m": "0",
       "prepay": {
        "buffer_ratio": "1.10",
@@ -9526,7 +12661,7 @@
    "output_modalities": [
     "text"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [],
@@ -9551,30 +12686,6 @@
       "openai_chat",
       "openai_responses"
      ]
-    },
-    {
-     "badges": [],
-     "context_length": 1000000,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "cache_read_per_1m": "0.0375",
-      "cache_write_1h_per_1m": "1.5",
-      "cache_write_5m_per_1m": "0.9375",
-      "completion_per_1m": "2.25",
-      "currency": "USD",
-      "max_output_tokens": 262144,
-      "non_thinking_max_output_tokens": 131072,
-      "prompt_per_1m": "0.75",
-      "reserve_output_tokens": 2048
-     },
-     "pricing_mode": "per_million_tokens",
-     "slug": "eco",
-     "supported_protocols": [
-      "anthropic_messages",
-      "openai_chat",
-      "openai_responses"
-     ]
     }
    ],
    "recommended_coding_agents": [
@@ -9592,6 +12703,7 @@
     "openai_chat",
     "openai_responses"
    ],
+   "supports_reasoning": true,
    "supports_streaming": true,
    "supports_tool_calling": true,
    "vendor": {
@@ -9946,7 +13058,7 @@
    "output_modalities": [
     "text"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [],
@@ -9962,25 +13074,6 @@
      },
      "pricing_mode": "per_million_tokens",
      "slug": "std",
-     "supported_protocols": [
-      "openai_chat",
-      "openai_responses"
-     ]
-    },
-    {
-     "badges": [],
-     "context_length": null,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "cache_read_per_1m": "0.25",
-      "completion_per_1m": "3",
-      "currency": "USD",
-      "prompt_per_1m": "1",
-      "reserve_output_tokens": 20480
-     },
-     "pricing_mode": "per_million_tokens",
-     "slug": "eco",
      "supported_protocols": [
       "openai_chat",
       "openai_responses"
@@ -10021,7 +13114,7 @@
    "output_modalities": [
     "text"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [],
@@ -10029,34 +13122,14 @@
      "display_name": "Standard",
      "is_default": true,
      "pricing_detail": {
-      "cache_read_per_1m": "0.00831",
-      "completion_per_1m": "0.178",
+      "cache_read_per_1m": "0.008316",
+      "completion_per_1m": "0.1782",
       "currency": "USD",
-      "prompt_per_1m": "0.04155",
+      "prompt_per_1m": "0.04158",
       "reserve_output_tokens": 1024
      },
      "pricing_mode": "per_million_tokens",
      "slug": "std",
-     "supported_protocols": [
-      "anthropic_messages",
-      "openai_chat",
-      "openai_responses"
-     ]
-    },
-    {
-     "badges": [],
-     "context_length": 1048576,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "cache_read_per_1m": "0.015",
-      "completion_per_1m": "0.25",
-      "currency": "USD",
-      "prompt_per_1m": "0.075",
-      "reserve_output_tokens": 1024
-     },
-     "pricing_mode": "per_million_tokens",
-     "slug": "eco",
      "supported_protocols": [
       "anthropic_messages",
       "openai_chat",
@@ -10100,7 +13173,7 @@
    "output_modalities": [
     "text"
    ],
-   "provider_count": 2,
+   "provider_count": 1,
    "providers": [
     {
      "badges": [],
@@ -10108,33 +13181,14 @@
      "display_name": "Standard",
      "is_default": true,
      "pricing_detail": {
-      "cache_read_per_1m": "0.21866",
-      "completion_per_1m": "3.7004",
+      "cache_read_per_1m": "0.21879",
+      "completion_per_1m": "3.7026",
       "currency": "USD",
-      "prompt_per_1m": "1.1774",
+      "prompt_per_1m": "1.1781",
       "reserve_output_tokens": 1024
      },
      "pricing_mode": "per_million_tokens",
      "slug": "std",
-     "supported_protocols": [
-      "openai_chat",
-      "openai_responses"
-     ]
-    },
-    {
-     "badges": [],
-     "context_length": 1048576,
-     "display_name": "Economy",
-     "is_default": false,
-     "pricing_detail": {
-      "cache_read_per_1m": "0.13",
-      "completion_per_1m": "2.2",
-      "currency": "USD",
-      "prompt_per_1m": "0.7",
-      "reserve_output_tokens": 1024
-     },
-     "pricing_mode": "per_million_tokens",
-     "slug": "eco",
      "supported_protocols": [
       "openai_chat",
       "openai_responses"
@@ -10165,5 +13219,5 @@
  ],
  "schema_version": 1,
  "source": "te model list + te model inspect (free read-only TE CLI)",
- "total": 40
+ "total": 47
 }

@@ -11,6 +11,7 @@ from mock_llm import MockOpenAIServer, chat_reply, two_stage_handler
 from te_model_recommender.llm_client import ChatClient, LLMConfig, LLMError
 from te_model_recommender.pipeline import (
     PipelineError,
+    allowed_modalities,
     extract_intent,
     normalize_intent,
     rank_candidates,
@@ -23,7 +24,7 @@ def make_client(server, model="test-model"):
     return ChatClient(LLMConfig(model=model, base_url=server.base_url, api_key="sk-test", timeout=5))
 
 
-class IntentNormalizationTest(unittest.TestCase):
+class IntentNormalizationTest(CatalogTestCase):
     def test_normalizes_defaults_and_alternate_keys(self):
         intent = normalize_intent({
             "output_modality": "VIDEO",
@@ -55,6 +56,23 @@ class IntentNormalizationTest(unittest.TestCase):
             normalize_intent("not a dict")
         with self.assertRaises(PipelineError):
             normalize_intent({"task": "coding"})
+
+    def test_file_modality_is_accepted(self):
+        intent = normalize_intent({"output_modality": "FILE", "task": "three_d_generation"})
+        self.assertEqual(intent["output_modality"], "file")
+        # unknown modalities stay rejected even with a catalog
+        with self.assertRaises(PipelineError):
+            normalize_intent({"output_modality": "hologram"}, allowed_modalities=("text", "file"))
+
+    def test_catalog_modalities_are_accepted_dynamically(self):
+        allowed = allowed_modalities(self.catalog)
+        for modality in ("text", "image", "video", "audio", "embedding", "file"):
+            self.assertIn(modality, allowed)
+        # a modality that exists in a catalog (known or new) is accepted when allowed
+        intent = normalize_intent({"output_modality": "hologram"}, allowed_modalities=("text", "hologram"))
+        self.assertEqual(intent["output_modality"], "hologram")
+        with self.assertRaises(PipelineError):
+            normalize_intent({"output_modality": "hologram"}, allowed_modalities=("text", "file"))
 
 
 class IntentExtractionTest(CatalogTestCase):
@@ -222,7 +240,7 @@ class RankCandidatesTest(CatalogTestCase):
             # no model from another output modality leaks in
             for card in payload["candidates"]:
                 self.assertIn("image", card["output_modalities"])
-            self.assertEqual(len(slugs), 4)
+            self.assertEqual(len(slugs), 7)
             # temperature for ranking
             self.assertGreater(body["temperature"], 0.0)
 
@@ -276,7 +294,7 @@ class EndToEndTest(CatalogTestCase):
         self.assertEqual(result["prompt"], "生成一个9:16竖屏口播视频，30秒，带配音")
         self.assertEqual(result["intent"]["output_modality"], "video")
         self.assertEqual(result["intent"]["constraints"]["duration_seconds"], 30)
-        self.assertEqual(result["catalog_size"], 40)
+        self.assertEqual(result["catalog_size"], 47)
         self.assertEqual(result["llm"], {"model": "my-llm", "base_url": server.base_url,
                                          "timeout": 5.0, "reasoning_effort": None,
                                          "pipeline": "two-stage"})
@@ -290,21 +308,22 @@ class EndToEndTest(CatalogTestCase):
                                                "output_modalities", "score", "reason"})
         # second call carried only the video candidates
         payload2 = json.loads(server.requests[1]["messages"][1]["content"])
-        self.assertEqual(len(payload2["candidates"]), 11)
+        self.assertEqual(len(payload2["candidates"]), 14)
         self.assertTrue(all("video" in c["output_modalities"] for c in payload2["candidates"]))
         self.assertEqual(payload2["intent"]["output_modality"], "video")
 
-    def test_five_modalities_cover_all_40_models(self):
+    def test_six_modalities_cover_all_47_models(self):
         """Each modality's ranking call receives exactly the models of that modality;
-        summed over the five domains every catalog model is reachable."""
+        summed over the six domains every catalog model is reachable."""
         intents = {
             "text": {"output_modality": "text", "task": "general"},
             "image": {"output_modality": "image", "task": "text2image"},
             "video": {"output_modality": "video", "task": "text2video"},
             "audio": {"output_modality": "audio", "task": "tts"},
             "embedding": {"output_modality": "embedding", "task": "embedding"},
+            "file": {"output_modality": "file", "task": "three_d_generation"},
         }
-        expected = {"text": 19, "image": 4, "video": 11, "audio": 4, "embedding": 2}
+        expected = {"text": 19, "image": 7, "video": 14, "audio": 4, "embedding": 2, "file": 1}
         seen = set()
         for modality, intent in intents.items():
             candidates = self.catalog.models_by_output(modality)
@@ -317,7 +336,27 @@ class EndToEndTest(CatalogTestCase):
             self.assertEqual(slugs, {m["slug"] for m in candidates})
             seen |= slugs
             self.assertEqual(result["intent"]["output_modality"], modality)
-        self.assertEqual(len(seen), 40)
+        self.assertEqual(len(seen), 47)
+
+    def test_file_modality_recommendation_reaches_seed3d(self):
+        intent = {"output_modality": "file", "task": "three_d_generation",
+                  "constraints": {}, "preferences": {}, "summary": "3D model from an image"}
+        ranking = {"recommendations": [
+            {"slug": "bytedance/seed3d-3-0", "score": 9.1, "reason": "支持从图片生成 3D 模型文件。"},
+        ]}
+        server, client = self._two_stage(intent, ranking)
+        result = recommend_llm("根据这张图片生成一个 3D 模型文件", self.catalog, client, top_k=3)
+        self.assertEqual(result["intent"]["output_modality"], "file")
+        payload2 = json.loads(server.requests[1]["messages"][1]["content"])
+        self.assertEqual([c["slug"] for c in payload2["candidates"]], ["bytedance/seed3d-3-0"])
+        rec = result["recommendations"][0]
+        self.assertEqual(rec["slug"], "bytedance/seed3d-3-0")
+        self.assertEqual(rec["display_name"], "Seed 3D 3.0")
+        self.assertEqual(rec["output_modalities"], ["file"])
+        # the intent prompt mentions the file modality
+        system = server.requests[0]["messages"][0]["content"]
+        self.assertIn('"file"', system)
+        self.assertIn("3D", system)
 
     def test_hard_negatives_and_bilingual_prompts(self):
         cases = [

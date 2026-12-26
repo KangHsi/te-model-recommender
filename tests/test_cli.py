@@ -15,16 +15,35 @@ LLM_ENV_NAMES = (
     "RECOMMENDER_LLM_MODEL", "OPENAI_MODEL", "RECOMMENDER_LLM_BASE_URL", "OPENAI_BASE_URL",
     "RECOMMENDER_LLM_API_KEY", "OPENAI_API_KEY", "RECOMMENDER_LLM_TIMEOUT",
     "RECOMMENDER_LLM_REASONING_EFFORT", "OPENAI_REASONING_EFFORT",
+    # never let a real te CLI or a real cache interfere with the tests
+    "TE_BIN", "TE_MODEL_RECOMMENDER_CATALOG", "TE_MODEL_RECOMMENDER_CACHE_DIR",
+    "RECOMMENDER_AUTO_UPDATE",
 )
 
 
-def run_cli(*args, cwd=ROOT, env=None):
+def isolated_env(env=None, tmp=None):
+    """Base environment for CLI tests: no real te binary, no real user cache."""
     full_env = dict(os.environ)
     for name in LLM_ENV_NAMES:
         full_env.pop(name, None)
+    if tmp:
+        # a missing te binary and a throwaway cache dir keep tests offline and
+        # never depend on the machine's real TE state
+        full_env["TE_BIN"] = os.path.join(tmp, "no-such-te-binary")
+        full_env["TE_MODEL_RECOMMENDER_CACHE_DIR"] = os.path.join(tmp, "cache")
     if env:
         full_env.update(env)
-    return subprocess.run(CLI + list(args), capture_output=True, text=True, cwd=cwd, env=full_env)
+    return full_env
+
+
+def run_cli(*args, cwd=ROOT, env=None):
+    tmp = tempfile.mkdtemp(prefix="tmr-test-")
+    try:
+        full_env = isolated_env(env, tmp=tmp)
+        return subprocess.run(CLI + list(args), capture_output=True, text=True, cwd=cwd, env=full_env)
+    finally:
+        import shutil
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def run_cli_json(*args, env=None):
@@ -61,7 +80,7 @@ class RecommendCliTest(CatalogTestCase):
             data = json.loads(proc.stdout)
             for key in ("prompt", "intent", "catalog_size", "recommendations", "llm"):
                 self.assertIn(key, data)
-            self.assertEqual(data["catalog_size"], 40)
+            self.assertEqual(data["catalog_size"], 47)
             self.assertEqual(data["intent"]["output_modality"], "video")
             self.assertEqual(data["intent"]["constraints"]["duration_seconds"], 30)
             self.assertEqual(len(data["recommendations"]), 3)
@@ -81,14 +100,20 @@ class RecommendCliTest(CatalogTestCase):
             self.assertEqual(server.requests[0]["model"], "mock-llm")
             self.assertEqual(server.headers[0].get("Authorization"), "Bearer sk-test")
             ranking_payload = json.loads(server.requests[1]["messages"][1]["content"])
-            self.assertEqual(len(ranking_payload["candidates"]), 11)
+            self.assertEqual(len(ranking_payload["candidates"]), 14)
             self.assertEqual(ranking_payload["prompt"], "生成一个9:16竖屏口播视频，30秒，带配音")
             self.assertEqual(ranking_payload["top_k"], 3)
-            # output is stable across identical runs
+            # output is stable across identical runs (catalog_update.elapsed_ms is
+            # a timing field, so it is excluded from the determinism check)
             proc2 = run_cli("recommend", "生成一个9:16竖屏口播视频，30秒，带配音", "--top-k", "3", "--json",
                             "--llm-model", "mock-llm", "--llm-base-url", server.base_url,
                             "--llm-api-key", "sk-test")
-            self.assertEqual(json.loads(proc.stdout), json.loads(proc2.stdout))
+            first, second = json.loads(proc.stdout), json.loads(proc2.stdout)
+            # timing + temp-path fields are per-run; everything else is stable
+            for run in (first, second):
+                for key in ("elapsed_ms", "detail"):
+                    run["catalog_update"].pop(key, None)
+            self.assertEqual(first, second)
 
     def test_recommend_human_output_with_mock_llm(self):
         with MockOpenAIServer(two_stage_handler(CODE_INTENT, CODE_RANKING)) as server:
@@ -273,23 +298,28 @@ class CatalogCliTest(CatalogTestCase):
         proc = run_cli("catalog", "list", "--json")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         data = json.loads(proc.stdout)
-        self.assertEqual(data["catalog_size"], 40)
-        self.assertEqual(len(data["models"]), 40)
+        self.assertEqual(data["catalog_size"], 47)
+        self.assertEqual(len(data["models"]), 47)
         counts = data["output_modalities"]
         self.assertEqual(counts["text"], 19)
-        self.assertEqual(counts["video"], 11)
-        self.assertEqual(counts["image"], 4)
+        self.assertEqual(counts["video"], 14)
+        self.assertEqual(counts["image"], 7)
         self.assertEqual(counts["audio"], 4)
         self.assertEqual(counts["embedding"], 2)
+        self.assertEqual(counts["file"], 1)
+        self.assertEqual(sum(counts.values()), 47)
 
     def test_catalog_list_human(self):
         proc = run_cli("catalog", "list")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("[text] 19", proc.stdout)
-        self.assertIn("[video] 11", proc.stdout)
-        self.assertIn("[image] 4", proc.stdout)
+        self.assertIn("[video] 14", proc.stdout)
+        self.assertIn("[image] 7", proc.stdout)
         self.assertIn("[audio] 4", proc.stdout)
         self.assertIn("[embedding] 2", proc.stdout)
+        self.assertIn("[file] 1", proc.stdout)
+        self.assertIn("Output modalities: text=19, image=7, video=14, audio=4, embedding=2, file=1",
+                      proc.stdout)
 
     def test_catalog_refresh_with_mock_te(self):
         """catalog refresh works with a fake `te` binary (no network)."""
